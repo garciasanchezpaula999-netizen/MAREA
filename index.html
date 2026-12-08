@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marea</title>
+<meta name="description" content="Marea es una agenda personal minimalista: un calendario mensual con tareas por día, una lista de pendientes ordenada por fecha límite y un contador de lo que queda por hacer hoy. Las tareas se añaden escribiendo o dictando en un chat y el asistente las coloca en el calendario. Colores suaves de mar, modo claro y oscuro.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Marea">
+<meta name="theme-color" content="#1f6f8b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calm and tidy: a personal agenda with lots of air
+   IDEA a tide table: the day fills like water as tasks get done
+   PICTURE today's counter as a round porthole whose water rises with each task ticked
+   COLOUR white / deep night sea; sea blue lead, sand support, coral for deadlines; pastel category dots
+   TYPE Manrope 800 for titles and numbers, Manrope for text
+   LAYOUT phone: counter, tabs (Mes / Pendientes), chat bar fixed at the bottom; laptop: month left, day + pendientes right */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1a22);--ink:light-dark(#10232d,#e7f0f3);--soft:light-dark(#5d7380,#93a9b3);
+--line:light-dark(#e3ecef,#1d3440);--panel:light-dark(#f3f8fa,#112631);--sea:light-dark(#1f6f8b,#5bb4d1);
+--sea2:light-dark(#cfe7ef,#17394a);--sand:light-dark(#f6eedf,#2a2a22);--coral:light-dark(#d9573f,#ff8a72);
+--leinn:#6fa3e0;--dillo:#f09a86;--personal:#79c79a;--descargo:#ad93e6;--fijo:light-dark(#b7c4ca,#4a5f69)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 150px max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:20px;padding:8px 0 18px}
+.brand h1{margin:0;font-weight:800;font-size:clamp(32px,6vw,44px);line-height:1.05;letter-spacing:-.02em;color:var(--sea)}
+.brand p{margin:2px 0 0;color:var(--soft);font-size:15px}
+.sync{margin-top:6px;border:0;background:var(--panel);color:var(--soft);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;min-height:32px}
+.sync.ok{color:var(--sea)}
+.hint{margin:0;color:var(--soft);font-size:14px}
+.tide{margin-left:auto;display:flex;align-items:center;gap:14px}
+.tide svg{width:96px;height:96px;flex:none}
+.tide b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.tide span{color:var(--soft);font-size:14px}
+.alerts{display:grid;gap:8px;margin:0 0 16px}
+.alert{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--coral) 12%,var(--bg));color:var(--ink);font-size:15px;border:0;text-align:left;width:100%}
+.alert i{font-style:normal;color:var(--coral);font-weight:800;white-space:nowrap}
+.tabs{display:none;gap:6px;margin-bottom:14px;background:var(--panel);padding:4px;border-radius:14px}
+.tabs button{flex:1;border:0;background:none;padding:10px;border-radius:10px;font-weight:700;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--sea);box-shadow:0 1px 3px #0001}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border-radius:20px;padding:18px}
+.mhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.mhead h2{margin:0;font-size:22px;font-weight:800;flex:1;text-transform:capitalize}
+.ib{border:0;background:var(--bg);border-radius:12px;min-width:44px;height:44px;font-size:18px;font-weight:700}
+.dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow div{text-align:center;font-size:13px;color:var(--soft);padding:4px 0}
+.day{border:0;background:var(--bg);border-radius:12px;aspect-ratio:1/1.05;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.day.out{opacity:.35}
+.day .n{font-weight:700;font-size:15px;width:28px;height:28px;line-height:28px;border-radius:50%;text-align:center}
+.day.today .n{background:var(--sea);color:var(--bg)}
+.day.sel{outline:2px solid var(--sea)}
+.dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.dot.done{opacity:.3}
+.day .dl{position:absolute;bottom:5px;width:14px;height:3px;border-radius:2px;background:var(--coral)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--soft)}
+.legend span{display:flex;align-items:center;gap:6px}
+.side{display:grid;gap:24px}
+.dhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.dhead h3{margin:0;font-size:20px;font-weight:800;flex:1;text-transform:capitalize}
+.add{border:0;background:var(--sea);color:var(--bg);border-radius:12px;padding:0 14px;height:40px;font-weight:700;white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .t{flex:none;width:92px;font-variant-numeric:tabular-nums;font-size:14px;color:var(--soft);white-space:nowrap}
+.row .x{flex:1}
+.row .x b{font-weight:600;display:block;overflow-wrap:anywhere}
+.row .x small{color:var(--soft);font-size:13px}
+.row.fixed{color:var(--soft)}
+.row.fixed b{font-weight:500}
+.row.isdone .x b{text-decoration:line-through;opacity:.5}
+.chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--c,var(--sea));background:none;padding:0;display:grid;place-items:center}
+.chk.on{background:var(--c,var(--sea))}
+.chk.on::after{content:"";width:9px;height:5px;border:2.5px solid var(--bg);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.edit{border:0;background:none;text-align:left;padding:0;flex:1}
+.ghost{width:26px;flex:none;display:grid;place-items:center}
+.pend h4{margin:14px 0 2px;font-size:14px;color:var(--soft);font-weight:700}
+.pend h4.hot{color:var(--coral)}
+.empty{color:var(--soft);font-size:15px;padding:8px 0}
+.status{font-size:13px;color:var(--soft);margin-top:10px;min-height:1em}
+/* chat bar */
+.chat{position:fixed;left:0;right:0;bottom:0;padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:linear-gradient(transparent,var(--bg) 22%)}
+.chat .in{max-width:760px;margin:0 auto}
+.bubble{background:var(--sand);border-radius:16px;padding:12px 14px;margin-bottom:8px;font-size:15px;display:none}
+.bubble.show{display:block}
+.bubble ul{margin-top:6px}
+.bubble li{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14px}
+.bubble .acts{display:flex;gap:8px;margin-top:8px}
+.bubble .acts button{border:0;background:var(--bg);border-radius:10px;padding:8px 12px;font-weight:700;min-height:40px}
+.bar{display:flex;gap:8px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:6px;box-shadow:0 6px 24px #0b1a2214}
+.bar textarea{flex:1;border:0;background:none;resize:none;padding:10px 8px;font-size:16px;max-height:120px;outline:none}
+.round{flex:none;width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--bg)}
+.round.send{background:var(--sea);color:var(--bg)}
+.round.rec{background:var(--coral);color:#fff}
+.round svg{width:20px;height:20px}
+.round[hidden]{display:none}
+/* sheet */
+.sheet{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.show{display:flex}
+.sheet form{background:var(--bg);width:min(520px,100%);border-radius:22px 22px 0 0;padding:20px 18px max(20px,env(safe-area-inset-bottom));display:grid;gap:12px}
+@media(min-width:700px){.sheet{align-items:center}.sheet form{border-radius:22px}}
+.sheet h3{margin:0;font-size:22px;font-weight:800}
+.sheet label{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:600}
+.sheet input,.sheet select{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.fb button{border:0;border-radius:12px;padding:0 16px;height:44px;font-weight:700;background:var(--panel)}
+.fb .pri{background:var(--sea);color:var(--bg)}
+.fb .del{background:none;color:var(--coral);margin-right:auto}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.tabs{display:flex}.grid[data-tab=mes] .pendcard{display:none}.grid[data-tab=pend] .moncard,.grid[data-tab=pend] .daycard{display:none}}
+@media(max-width:520px){header{gap:10px}.tide svg{width:76px;height:76px}.tide b{font-size:18px}.brand p{font-size:14px}.card{padding:14px;border-radius:18px}.day{border-radius:10px;padding:4px 2px}.day .n{font-size:14px;width:24px;height:24px;line-height:24px}.dot{width:6px;height:6px}.row .t{width:78px;font-size:13px}}
+@media(prefers-reduced-motion:no-preference){#wave{transition:transform .8s cubic-bezier(.3,.7,.3,1)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><h1>Marea</h1><p id="todayTxt"></p><button class="sync" id="syncBtn">Sincronizar</button></div>
+    <div class="tide" aria-live="polite">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs><clipPath id="porthole"><circle cx="50" cy="50" r="42"/></clipPath></defs>
+        <circle cx="50" cy="50" r="47" fill="none" stroke="var(--sea)" stroke-width="5"/>
+        <circle cx="50" cy="50" r="42" fill="var(--sea2)"/>
+        <g clip-path="url(#porthole)"><g id="wave" style="transform:translateY(84px)">
+          <path d="M-60 10 Q-45 2 -30 10 T0 10 T30 10 T60 10 T90 10 T120 10 T150 10 V200 H-60Z" fill="var(--sea)"/>
+        </g></g>
+        <text id="tideNum" x="50" y="58" text-anchor="middle" font-size="24" font-weight="800" fill="var(--ink)" style="paint-order:stroke;stroke:var(--sea2);stroke-width:4px">0/0</text>
+      </svg>
+      <div><b id="tideBig">Cargando…</b><span id="tideSub"></span></div>
+    </div>
+  </header>
+
+  <div class="alerts" id="alerts"></div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabMes" aria-selected="true">Calendario</button>
+    <button role="tab" id="tabPend" aria-selected="false">Pendientes</button>
+  </div>
+
+  <div class="grid" id="grid" data-tab="mes">
+    <section class="card moncard">
+      <div class="mhead">
+        <button class="ib" id="prev" aria-label="Mes anterior">‹</button>
+        <h2 id="mTitle"></h2>
+        <button class="ib" id="todayBtn" style="padding:0 12px;font-size:14px">Hoy</button>
+        <button class="ib" id="next" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="dow"><div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div></div>
+      <div class="days" id="days"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--leinn)"></i>LEINN</span>
+        <span><i class="dot" style="background:var(--dillo)"></i>Dillo</span>
+        <span><i class="dot" style="background:var(--personal)"></i>Personal</span>
+        <span><i class="dot" style="background:var(--descargo)"></i>Descargos</span>
+        <span><i class="dot" style="background:var(--fijo)"></i>Semana fija</span>
+        <span><i class="dot" style="background:var(--coral);border-radius:2px;height:3px;width:12px"></i>Fecha límite</span>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+    <div class="side">
+      <section class="card daycard">
+        <div class="dhead"><h3 id="dTitle"></h3><button class="add" id="addBtn">+ Añadir</button></div>
+        <ul id="dayList"></ul>
+      </section>
+      <section class="card pendcard pend">
+        <div class="dhead"><h3>Pendientes</h3></div>
+        <div id="pendList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="chat">
+  <div class="in">
+    <div class="bubble" id="bubble" aria-live="polite"></div>
+    <div class="bar">
+      <textarea id="msg" rows="1" placeholder="Ej: informe de equipo, 2 horas, antes del viernes"></textarea>
+      <button class="round" id="mic" hidden aria-label="Dictar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="round send" id="send" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <form id="form">
+    <h3 id="fTitle">Nueva tarea</h3>
+    <label>Qué es<input id="fName" required autocomplete="off"></label>
+    <label>Categoría<select id="fCat"><option value="leinn">LEINN</option><option value="dillo">Dillo</option><option value="personal">Personal</option><option value="descargo">Descargo</option></select></label>
+    <div class="two"><label>Día para hacerla<input type="date" id="fDate"></label><label>Hora<input type="time" id="fStart"></label></div>
+    <div class="two"><label>Duración (min)<input type="number" id="fMins" min="5" step="5" inputmode="numeric"></label><label>Fecha límite<input type="date" id="fDead"></label></div>
+    <div class="fb"><button type="button" class="del" id="fDel">Borrar</button><button type="button" id="fCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
+  </form>
+</div>
+
+<div class="sheet" id="sset">
+  <form id="setForm">
+    <h3>Sincronizar móvil y ordenador</h3>
+    <p class="hint">Rellena esto una vez en cada dispositivo con los datos de tu proyecto gratis de Supabase.</p>
+    <label>URL del proyecto<input id="sUrl" placeholder="https://xxxx.supabase.co" autocomplete="off" autocapitalize="off"></label>
+    <label>Clave pública (anon key)<input id="sKey" autocomplete="off" autocapitalize="off"></label>
+    <label>Email<input id="sMail" type="email" autocomplete="username" autocapitalize="off"></label>
+    <label>Contraseña<input id="sPass" type="password" autocomplete="current-password"></label>
+    <p class="hint" id="sMsg"></p>
+    <div class="fb"><button type="button" class="del" id="sOut">Cerrar sesión</button><button type="button" id="sCancel">Cerrar</button><button type="submit" class="pri">Conectar</button></div>
+  </form>
+</div>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
