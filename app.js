@@ -269,7 +269,7 @@ function plan(p){
       out.push(t);
     }
   };
-  const start0=today;
+  const start0=p.from&&p.from>today?p.from:today;
   if(p.cat==='descargo'&&p.date){
     const D=p.date;const name=p.title.replace(/^descargo( de| del)?\s*/i,'').trim()||'módulo';const nm=name.charAt(0).toUpperCase()+name.slice(1);
     out.push({title:'Descargo: '+nm,cat:'descargo',date:D,start:p.start,mins:p.start?60:0,deadline:''});
@@ -281,7 +281,7 @@ function plan(p){
     out.push({title:'Repaso: '+nm,cat:'descargo',date:addDays(D,-1),start:r?.start||'',mins:60,deadline:addDays(D,-1)});
     return out.filter(t=>!t.date||t.date>=today||t.title.startsWith('Descargo'));
   }
-  const mins=p.given?margin(p.mins):60;
+  const mins=p.exact?p.mins:p.given?margin(p.mins):60;
   const isMeeting=/reuni|asesor|cita|quedada|llamada/i.test(p.title);
   if(p.date&&p.start){out.push({title:p.title,cat:p.cat,date:p.date,start:p.start,mins:p.given?(isMeeting?p.mins:mins):(isMeeting?30:mins),deadline:p.deadline});return out}
   if(p.date){place(p.title,p.cat,mins,p.date,p.date,p.deadline,p.date);return out}
@@ -348,7 +348,7 @@ function openForm(t){
   editing=t||null;
   $('#fTitle').textContent=t?'Editar tarea':'Nueva tarea';
   $('#fName').value=t?.title||'';$('#fCat').value=t?.cat||'leinn';$('#fDate').value=t?t.date||'':sel;
-  $('#fStart').value=t?.start||'';$('#fMins').value=t?.mins||'';$('#fDead').value=t?.deadline||'';
+  $('#fStart').value=t?.start||'';{const m=Number(t?.mins)||0;const h=m&&m%60===0||m>=120;$('#fUnit').value=m&&!h?'min':'h';$('#fMins').value=m?(h?+(m/60).toFixed(2):m):''}$('#fDead').value=t?.deadline||'';
   $('#fDel').style.visibility=t?'visible':'hidden';
   $('#sheet').classList.add('show');
 }
@@ -359,8 +359,20 @@ $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeAll()};
 $('#sset').onclick=e=>{if(e.target.id==='sset')closeAll()};
 $('#fDel').onclick=()=>{if(editing)del(editing.id);closeAll()};
 $('#form').onsubmit=e=>{e.preventDefault();
-  const t={...(editing||{id:newId(),done:false,created:Date.now()}),title:$('#fName').value.trim(),cat:$('#fCat').value,date:$('#fDate').value||'',start:$('#fStart').value||'',mins:Number($('#fMins').value)||0,deadline:$('#fDead').value||''};
-  if(!t.title)return;put(t);closeAll();
+  const raw=parseFloat(String($('#fMins').value).replace(',','.'))||0;const mins=Math.round($('#fUnit').value==='h'?raw*60:raw);
+  const t={...(editing||{id:newId(),done:false,created:Date.now()}),title:$('#fName').value.trim(),cat:$('#fCat').value,date:$('#fDate').value||'',start:$('#fStart').value||'',mins,deadline:$('#fDead').value||''};
+  if(!t.title)return;
+  if(!editing&&mins>MAX_BLOCK&&!t.start){
+    // tarea larga: la reparto en bloques de 2 h antes de la fecha límite
+    const list=plan({title:t.title,cat:t.cat,date:'',start:'',mins,deadline:t.deadline,exact:true,from:t.date});
+    lastAdded=[];const lines=[];
+    for(const x of list){const n={id:newId(),done:false,created:Date.now(),...x};lastAdded.push(n.id);put(n);
+      lines.push('<li><i class="dot" style="background:'+col(n.cat)+'"></i><span>'+esc(n.title)+' · '+esc(n.date?shortDate(n.date)+(n.start?' '+n.start:''):'sin día')+' · '+esc(dur(n.mins))+'</span></li>')}
+    closeAll();
+    bubble('<p>Es larga, así que la he repartido en '+list.length+' bloques de máximo 2 h'+(t.deadline?' antes de la fecha límite':'')+'. Toca uno para moverlo.</p><ul>'+lines.join('')+'</ul><div class="acts"><button id="undo">Deshacer</button><button id="okb">Vale</button></div>');
+    return;
+  }
+  put(t);closeAll();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 

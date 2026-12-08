@@ -116,6 +116,7 @@ ul{list-style:none;margin:0;padding:0}
 .sheet h3{margin:0;font-size:22px;font-weight:800}
 .sheet label{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:600}
 .sheet input,.sheet select{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
+.durw{display:flex;gap:6px}.durw input{flex:1}.durw select{width:auto;flex:none}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .fb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .fb button{border:0;border-radius:12px;padding:0 16px;height:44px;font-weight:700;background:var(--panel)}
@@ -201,7 +202,7 @@ ul{list-style:none;margin:0;padding:0}
     <label>Qué es<input id="fName" required autocomplete="off"></label>
     <label>Categoría<select id="fCat"><option value="leinn">LEINN</option><option value="dillo">Dillo</option><option value="personal">Personal</option><option value="descargo">Descargo</option></select></label>
     <div class="two"><label>Día para hacerla<input type="date" id="fDate"></label><label>Hora<input type="time" id="fStart"></label></div>
-    <div class="two"><label>Duración (min)<input type="number" id="fMins" min="5" step="5" inputmode="numeric"></label><label>Fecha límite<input type="date" id="fDead"></label></div>
+    <div class="two"><label>Duración<span class="durw"><input type="number" id="fMins" min="0" step="any" inputmode="decimal"><select id="fUnit"><option value="h">horas</option><option value="min">min</option></select></span></label><label>Fecha límite<input type="date" id="fDead"></label></div>
     <div class="fb"><button type="button" class="del" id="fDel">Borrar</button><button type="button" id="fCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
   </form>
 </div>
