@@ -142,7 +142,10 @@ function taskRow(t,showDate,lead){
 }
 function renderDay(){
   $('#dTitle').textContent=sel===today?'Hoy, '+longDate(sel).split(' ').slice(1).join(' '):longDate(sel);
-  const items=[...(FIXED[parse(sel).getDay()]||[]).map(f=>({fixed:1,start:f[0],end:f[1],title:f[2]})),...tasks.filter(t=>t.date===sel)];
+  const dayT=tasks.filter(t=>t.date===sel);
+  // si una tarea ocupa ese hueco (p. ej. auditorías 8-20), la rutina fija de ese rato se oculta
+  const covered=f=>dayT.some(t=>t.start&&t.mins&&toMin(f[0])>=toMin(t.start)&&toMin(f[0])<toMin(t.start)+Number(t.mins));
+  const items=[...(FIXED[parse(sel).getDay()]||[]).filter(f=>!covered(f)).map(f=>({fixed:1,start:f[0],end:f[1],title:f[2]})),...dayT];
   items.sort((a,b)=>(a.start||'00:00').localeCompare(b.start||'00:00'));
   let h=items.map(it=>it.fixed?'<li class="row fixed"><span class="t">'+esc(it.start+(it.end?'–'+it.end:''))+'</span><span class="ghost"><i class="dot" style="background:var(--fijo)"></i></span><span class="x"><b>'+esc(it.title)+'</b></span></li>':taskRow(it,false)).join('');
   h+=tasks.filter(t=>t.deadline===sel&&t.date!==sel&&!t.done).map(t=>taskRow(t,true,'Vence hoy')).join('');
