@@ -19,15 +19,8 @@ const dur=m=>m>=60?(Math.floor(m/60)+' h'+(m%60?' '+m%60:'')):m+' min';
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 
 // ---------- semana fija (0 = domingo) ----------
-const FIXED={
- 1:[['09:00','13:00','Lab · trabajo concentrado'],['19:00','20:30','Gym'],['22:00','22:30','Inglés'],['23:00','','A dormir']],
- 2:[['09:00','13:00','Lab · trabajo concentrado'],['21:30','21:50','Lectura'],['22:00','','A dormir (mañana training)']],
- 3:[['07:00','','Salida de Sagunto'],['08:30','12:30','Training session'],['19:00','20:30','Gym'],['22:00','22:30','Inglés'],['23:00','','A dormir']],
- 4:[['09:00','13:00','Dillo · grabación'],['15:00','18:30','Dillo · edición en la oficina'],['21:30','21:50','Lectura'],['22:00','','A dormir (mañana training)']],
- 5:[['07:00','','Salida de Sagunto'],['08:30','12:30','Training session'],['19:00','20:30','Gym'],['23:00','','A dormir']],
- 6:[['11:00','12:00','Inglés'],['23:00','','A dormir']],
- 0:[['19:00','19:30','Planificar la semana'],['23:00','','A dormir']]
-};
+// Semana fija desactivada: Paula prefiere meter sus rutinas ella misma (8 dic 2026)
+const FIXED={};
 // Huecos donde Marea puede colocar tareas sola. El Lab (lun/mar 9-13) solo para LEINN.
 const WIN={
  1:[['09:00','13:00','leinn'],['15:00','19:00'],['20:45','21:45']],
