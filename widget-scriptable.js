@@ -1,7 +1,7 @@
 // Marea · widget para Scriptable (iPhone)
-// 1) Rellena estos 4 datos (los mismos que pusiste en Marea → Sincronizar).
-const URL_SUPABASE = "https://XXXX.supabase.co";
-const ANON_KEY = "PEGA_AQUI_LA_ANON_KEY";
+// 1) Rellena tu email y contraseña de Marea.
+const URL_SUPABASE = "https://kjjgrcsymlksrsqyxaoq.supabase.co";
+const ANON_KEY = "sb_publishable_StNJlRJDnyGhB2oIgAVJVg_UTdN6dhr";
 const EMAIL = "tu@email.com";
 const PASSWORD = "tu_contraseña";
 // 2) Dirección de tu app, para que al tocar el widget se abra Marea.

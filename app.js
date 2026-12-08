@@ -54,6 +54,7 @@ function put(t){t={...t,updatedAt:new Date().toISOString()};const i=all.findInde
 function del(id){const t=all.find(x=>x.id===id);if(t)put({...t,deleted:true})}
 
 // ---------- sincronización (Supabase, opcional) ----------
+const DEF_URL='https://kjjgrcsymlksrsqyxaoq.supabase.co',DEF_KEY='sb_publishable_StNJlRJDnyGhB2oIgAVJVg_UTdN6dhr';
 let cfg=lsGet(LSC,{});
 let syncing=false,again=false;
 async function token(){
@@ -364,7 +365,7 @@ $('#form').onsubmit=e=>{e.preventDefault();
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 
 $('#syncBtn').onclick=()=>{
-  $('#sUrl').value=cfg.url||'';$('#sKey').value=cfg.key||'';$('#sMail').value=cfg.email||'';$('#sPass').value='';
+  $('#sUrl').value=cfg.url||DEF_URL;$('#sKey').value=cfg.key||DEF_KEY;$('#sMail').value=cfg.email||'';$('#sPass').value='';
   $('#sMsg').textContent=cfg.refresh?'Conectada como '+cfg.email+'.':'';$('#sOut').style.visibility=cfg.refresh?'visible':'hidden';
   $('#sset').classList.add('show');
 };
