@@ -1,11 +1,25 @@
 // Marea · widget para Scriptable (iPhone)
-// 1) Rellena tu email y contraseña de Marea.
+// Copia este script en Scriptable. La primera vez que lo ejecutes te pedirá tu email
+// y contraseña de Marea y los guardará en el llavero del iPhone.
 const URL_SUPABASE = "https://kjjgrcsymlksrsqyxaoq.supabase.co";
 const ANON_KEY = "sb_publishable_StNJlRJDnyGhB2oIgAVJVg_UTdN6dhr";
-const EMAIL = "tu@email.com";
-const PASSWORD = "tu_contraseña";
-// 2) Dirección de tu app, para que al tocar el widget se abra Marea.
 const APP_URL = "https://garciasanchezpaula999-netizen.github.io/MAREA/";
+
+if (!config.runsInWidget && (!Keychain.contains("marea_email") || args.queryParameters.reset)) {
+  const a = new Alert();
+  a.title = "Marea";
+  a.message = "Entra con tu email y contraseña de Marea";
+  a.addTextField("Email", Keychain.contains("marea_email") ? Keychain.get("marea_email") : "");
+  a.addSecureTextField("Contraseña", "");
+  a.addAction("Guardar");
+  a.addCancelAction("Cancelar");
+  if ((await a.presentAlert()) === 0) {
+    Keychain.set("marea_email", a.textFieldValue(0).trim());
+    Keychain.set("marea_pass", a.textFieldValue(1));
+  }
+}
+const EMAIL = Keychain.contains("marea_email") ? Keychain.get("marea_email") : "";
+const PASSWORD = Keychain.contains("marea_pass") ? Keychain.get("marea_pass") : "";
 
 const COLORS = { leinn: "#6fa3e0", dillo: "#f09a86", personal: "#79c79a", descargo: "#ad93e6" };
 const pad = n => String(n).padStart(2, "0");
@@ -28,8 +42,8 @@ async function load() {
   return rows.map(x => ({ id: x.id, ...x.data }));
 }
 
-let tasks = [];
-try { tasks = await load(); } catch (e) {}
+let tasks = [], fallo = !EMAIL;
+if (EMAIL) { try { tasks = await load(); if (!Array.isArray(tasks)) { tasks = []; fallo = true; } } catch (e) { fallo = true; } }
 const hoy = tasks.filter(t => t.date === today).sort((a, b) => (a.start || "99").localeCompare(b.start || "99"));
 const quedan = hoy.filter(t => !t.done);
 
@@ -65,6 +79,7 @@ const lab = top.addText(hoy.length ? (quedan.length ? (quedan.length === 1 ? "ta
 lab.font = Font.semiboldSystemFont(12); lab.textColor = soft;
 w.addSpacer(6);
 
+if (fallo) { const e = w.addText(EMAIL ? "No puedo conectar. Abre el script en Scriptable." : "Abre el script en Scriptable para entrar."); e.font = Font.systemFont(11); e.textColor = soft; }
 const max = config.widgetFamily === "large" ? 9 : config.widgetFamily === "medium" ? 4 : 3;
 for (const t of quedan.slice(0, max)) {
   const row = w.addStack(); row.centerAlignContent();
