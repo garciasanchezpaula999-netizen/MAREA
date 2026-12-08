@@ -11,8 +11,12 @@ const DAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'
 const MONTHS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const longDate=s=>{const d=parse(s);return DAYS[d.getDay()]+' '+d.getDate()+' de '+MONTHS[d.getMonth()]};
 const shortDate=s=>{const d=parse(s);return DAYS[d.getDay()].slice(0,3)+' '+d.getDate()};
-const CAT={leinn:'LEINN',dillo:'Dillo',personal:'Personal',descargo:'Descargo'};
-const col=c=>'var(--'+(CAT[c]?c:'personal')+')';
+const DEF_CATS=[{id:'leinn',name:'LEINN',color:'#6fa3e0'},{id:'dillo',name:'Dillo',color:'#f09a86'},{id:'personal',name:'Personal',color:'#79c79a'},{id:'descargo',name:'Descargo',color:'#ad93e6'}];
+let CATS=DEF_CATS;
+const catOf=c=>CATS.find(x=>x.id===c);
+const col=c=>catOf(c)?.color||'#9aa9b0';
+const catName=c=>catOf(c)?.name||'Sin categoría';
+const hasCat=c=>!!catOf(c);
 const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const fromMin=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
 const dur=m=>m>=60?(Math.floor(m/60)+' h'+(m%60?' '+m%60:'')):m+' min';
@@ -40,7 +44,12 @@ const LS='marea.tasks.v1',LSD='marea.dirty.v1',LSC='marea.cfg.v1';
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let all=lsGet(LS,[]);let dirty=new Set(lsGet(LSD,[]));
-const refresh=()=>{tasks=all.filter(t=>!t.deleted)};
+const refresh=()=>{tasks=all.filter(t=>!t.deleted&&t.id!=='__cats');const c=all.find(t=>t.id==='__cats'&&!t.deleted);CATS=Array.isArray(c?.cats)&&c.cats.length?c.cats:DEF_CATS;renderCats()};
+function renderCats(){
+  const sel=$('#fCat');const v=sel.value;
+  sel.innerHTML=CATS.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');if(v&&hasCat(v))sel.value=v;
+  $('#legend').innerHTML=CATS.map(c=>'<span><i class="dot" style="background:'+esc(c.color)+'"></i>'+esc(c.name)+'</span>').join('')+'<span><i class="dot" style="background:var(--coral);border-radius:2px;height:3px;width:12px"></i>Fecha límite</span>';
+}
 const persist=()=>{lsSet(LS,all);lsSet(LSD,[...dirty])};
 const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function put(t){t={...t,updatedAt:new Date().toISOString()};const i=all.findIndex(x=>x.id===t.id);if(i>=0)all[i]=t;else all.push(t);dirty.add(t.id);persist();refresh();render();sync()}
@@ -119,7 +128,7 @@ function renderMonth(){
     const ts=tasks.filter(t=>t.date===s);const dl=tasks.some(t=>t.deadline===s&&!t.done);
     const cls=['day',d.getMonth()!==view.getMonth()?'out':'',s===today?'today':'',s===sel?'sel':''].join(' ');
     h+='<button class="'+cls+'" data-d="'+s+'" aria-label="'+esc(longDate(s))+', '+ts.length+' tareas"><span class="n">'+d.getDate()+'</span><span class="dots">'+
-      ts.slice(0,6).map(t=>'<i class="dot'+(t.done?' done':'')+'" style="background:'+col(t.cat)+'"></i>').join('')+'</span>'+(dl?'<span class="dl"></span>':'')+'</button>';
+      ts.slice(0,6).map(t=>'<i class="dot'+(t.done?' done':'')+'" style="background:'+esc(col(t.cat))+'"></i>').join('')+'</span>'+(dl?'<span class="dl"></span>':'')+'</button>';
   }
   $('#days').innerHTML=h;
 }
@@ -130,8 +139,8 @@ function taskRow(t,showDate,lead){
   if(t.deadline)meta.push('límite: '+shortDate(t.deadline));
   const time=lead||(t.start?(t.start+(t.mins?'–'+fromMin(toMin(t.start)+Number(t.mins)):'')):'Sin hora');
   return '<li class="row'+(t.done?' isdone':'')+'">'+(showDate&&!lead?'':'<span class="t"'+(lead?' style="color:var(--coral)"':'')+'>'+esc(time)+'</span>')+
-    '<button class="chk'+(t.done?' on':'')+'" style="--c:'+col(t.cat)+'" data-tog="'+esc(t.id)+'" aria-label="Marcar hecha"></button>'+
-    '<button class="edit x" data-ed="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc((CAT[t.cat]||'Personal')+(meta.length?' · '+meta.join(' · '):''))+'</small></button></li>';
+    '<button class="chk'+(t.done?' on':'')+'" style="--c:'+esc(col(t.cat))+'" data-tog="'+esc(t.id)+'" aria-label="Marcar hecha"></button>'+
+    '<button class="edit x" data-ed="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc(catName(t.cat)+(meta.length?' · '+meta.join(' · '):''))+'</small></button></li>';
 }
 function renderDay(){
   $('#dTitle').textContent=sel===today?'Hoy, '+longDate(sel).split(' ').slice(1).join(' '):longDate(sel);
@@ -206,7 +215,9 @@ function parseOne(raw){
   R(/\b(?:(?:me )?(?:llevara|tardare|durara|dura|en)\s+)?(?:(?:mas o menos|unos)\s+)?(\d+)\s*(?:min|mins|minutos?)\b/g,m=>{if(mins)return;mins=+m[1];take(m)});
   R(/\b(\d+)h(\d{2})\b/g,m=>{if(mins)return;mins=+m[1]*60+ +m[2];take(m)});
   // categoría
-  const cat=/descargo/.test(s)?'descargo':/dillo|inmobiliaria|martina|blanca|reel|grabar|grabacion|edicion/.test(s)?'dillo':/leinn|team|equipo|proyecto|asesor|lab\b|mondragon|training|informe|entrega|trabajo|moodle|test|clase|universidad|uni\b/.test(s)?'leinn':'personal';
+  let cat=/descargo/.test(s)?'descargo':/dillo|inmobiliaria|martina|blanca|reel|grabar|grabacion|edicion/.test(s)?'dillo':/leinn|team|equipo|proyecto|asesor|lab\b|mondragon|training|informe|entrega|trabajo|moodle|test|clase|universidad|uni\b/.test(s)?'leinn':'personal';
+  for(const c of CATS){const n=fold(c.name).trim();if(n.length>2&&new RegExp('\\b'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(s)){cat=c.id;break}}
+  if(!hasCat(cat))cat=hasCat('personal')?'personal':(CATS[0]?.id||'');
   // fechas: límite vs. día de hacerla
   const dls=found.filter(f=>f.dl).sort((a,b)=>a.date.localeCompare(b.date));const dos=found.filter(f=>!f.dl);
   let deadline=dls[0]?.date||'';let date=dos[0]?.date||'';
@@ -300,7 +311,7 @@ function send(){
   for(const pc of pieces){
     const p=parseOne(pc);const list=plan(p);
     for(const x of list){const t={id:newId(),done:false,created:Date.now(),...x};lastAdded.push(t.id);put(t);
-      lines.push('<li><i class="dot" style="background:'+col(t.cat)+'"></i><span>'+esc(t.title)+' · '+esc(t.date?shortDate(t.date)+(t.start?' '+t.start:''):'sin día')+(t.mins?' · '+esc(dur(t.mins)):'')+(t.deadline?' · límite '+esc(shortDate(t.deadline)):'')+'</span></li>')}
+      lines.push('<li><i class="dot" style="background:'+esc(col(t.cat))+'"></i><span>'+esc(t.title)+' · '+esc(t.date?shortDate(t.date)+(t.start?' '+t.start:''):'sin día')+(t.mins?' · '+esc(dur(t.mins)):'')+(t.deadline?' · límite '+esc(shortDate(t.deadline)):'')+'</span></li>')}
   }
   const added=tasks.filter(t=>lastAdded.includes(t.id));
   const tot=added.reduce((a,t)=>a+(Number(t.mins)||0),0);
@@ -343,7 +354,7 @@ let editing=null;
 function openForm(t){
   editing=t||null;
   $('#fTitle').textContent=t?'Editar tarea':'Nueva tarea';
-  $('#fName').value=t?.title||'';$('#fCat').value=t?.cat||'leinn';$('#fDate').value=t?t.date||'':sel;
+  $('#fName').value=t?.title||'';$('#fCat').value=t&&hasCat(t.cat)?t.cat:(CATS[0]?.id||'');$('#fDate').value=t?t.date||'':sel;
   $('#fStart').value=t?.start||'';{const m=Number(t?.mins)||0;const h=m&&m%60===0||m>=120;$('#fUnit').value=m&&!h?'min':'h';$('#fMins').value=m?(h?+(m/60).toFixed(2):m):''}$('#fDead').value=t?.deadline||'';
   $('#fDel').style.visibility=t?'visible':'hidden';
   $('#sheet').classList.add('show');
@@ -363,7 +374,7 @@ $('#form').onsubmit=e=>{e.preventDefault();
     const list=plan({title:t.title,cat:t.cat,date:'',start:'',mins,deadline:t.deadline,exact:true,from:t.date});
     lastAdded=[];const lines=[];
     for(const x of list){const n={id:newId(),done:false,created:Date.now(),...x};lastAdded.push(n.id);put(n);
-      lines.push('<li><i class="dot" style="background:'+col(n.cat)+'"></i><span>'+esc(n.title)+' · '+esc(n.date?shortDate(n.date)+(n.start?' '+n.start:''):'sin día')+' · '+esc(dur(n.mins))+'</span></li>')}
+      lines.push('<li><i class="dot" style="background:'+esc(col(n.cat))+'"></i><span>'+esc(n.title)+' · '+esc(n.date?shortDate(n.date)+(n.start?' '+n.start:''):'sin día')+' · '+esc(dur(n.mins))+'</span></li>')}
     closeAll();
     bubble('<p>Es larga, así que la he repartido en '+list.length+' bloques de máximo 2 h'+(t.deadline?' antes de la fecha límite':'')+'. Toca uno para moverlo.</p><ul>'+lines.join('')+'</ul><div class="acts"><button id="undo">Deshacer</button><button id="okb">Vale</button></div>');
     return;
@@ -371,6 +382,19 @@ $('#form').onsubmit=e=>{e.preventDefault();
   put(t);closeAll();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+
+// ---------- categorías ----------
+const catRow=c=>'<div class="crow" data-id="'+esc(c.id)+'"><input type="color" value="'+esc(c.color)+'" aria-label="Color"><input type="text" value="'+esc(c.name)+'" placeholder="Nombre" maxlength="30"><button type="button" class="rm">Borrar</button></div>';
+$('#catBtn').onclick=()=>{$('#catList').innerHTML=CATS.map(catRow).join('');$('#scat').classList.add('show')};
+$('#catAdd').onclick=()=>{const p=['#f2c94c','#56ccf2','#eb8fd0','#9bd27c','#f2994a','#b39ddb'];$('#catList').insertAdjacentHTML('beforeend',catRow({id:'c'+Date.now().toString(36),name:'',color:p[CATS.length%p.length]}));$('#catList').lastElementChild.querySelector('input[type=text]').focus()};
+$('#catList').addEventListener('click',e=>{if(e.target.classList.contains('rm'))e.target.closest('.crow').remove()});
+$('#catCancel').onclick=()=>$('#scat').classList.remove('show');
+$('#scat').onclick=e=>{if(e.target.id==='scat')$('#scat').classList.remove('show')};
+$('#catForm').onsubmit=e=>{e.preventDefault();
+  const list=[...$('#catList').querySelectorAll('.crow')].map(r=>({id:r.dataset.id,name:r.querySelector('input[type=text]').value.trim(),color:r.querySelector('input[type=color]').value})).filter(c=>c.name);
+  const cur=all.find(t=>t.id==='__cats')||{id:'__cats'};
+  put({...cur,cats:list,deleted:false});$('#scat').classList.remove('show');
+};
 
 $('#syncBtn').onclick=()=>{
   $('#sUrl').value=cfg.url||DEF_URL;$('#sKey').value=cfg.key||DEF_KEY;$('#sMail').value=cfg.email||'';$('#sPass').value='';

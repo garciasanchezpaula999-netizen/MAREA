@@ -39,6 +39,12 @@ header{display:flex;align-items:center;gap:20px;padding:8px 0 18px}
 .brand p{margin:2px 0 0;color:var(--soft);font-size:15px}
 .sync{margin-top:6px;border:0;background:var(--panel);color:var(--soft);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;min-height:32px}
 .sync.ok{color:var(--sea)}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.crow{display:flex;gap:8px;align-items:center}
+.crow input[type=color]{width:44px;height:44px;padding:2px;flex:none}
+.crow input[type=text]{flex:1}
+.crow .rm{border:0;background:none;color:var(--coral);font-weight:700;min-height:44px;padding:0 8px}
+#catList{display:grid;gap:8px;max-height:50vh;overflow:auto}
 .hint{margin:0;color:var(--soft);font-size:14px}
 .tide{margin-left:auto;display:flex;align-items:center;gap:14px}
 .tide svg{width:96px;height:96px;flex:none}
@@ -130,7 +136,7 @@ ul{list-style:none;margin:0;padding:0}
 <body>
 <div class="wrap">
   <header>
-    <div class="brand"><h1>Marea</h1><p id="todayTxt"></p><button class="sync" id="syncBtn">Sincronizar</button></div>
+    <div class="brand"><h1>Marea</h1><p id="todayTxt"></p><span class="tools"><button class="sync" id="syncBtn">Sincronizar</button><button class="sync" id="catBtn">Categorías</button></span></div>
     <div class="tide" aria-live="polite">
       <svg viewBox="0 0 100 100" aria-hidden="true">
         <defs><clipPath id="porthole"><circle cx="50" cy="50" r="42"/></clipPath></defs>
@@ -162,13 +168,7 @@ ul{list-style:none;margin:0;padding:0}
       </div>
       <div class="dow"><div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div></div>
       <div class="days" id="days"></div>
-      <div class="legend">
-        <span><i class="dot" style="background:var(--leinn)"></i>LEINN</span>
-        <span><i class="dot" style="background:var(--dillo)"></i>Dillo</span>
-        <span><i class="dot" style="background:var(--personal)"></i>Personal</span>
-        <span><i class="dot" style="background:var(--descargo)"></i>Descargos</span>
-        <span><i class="dot" style="background:var(--coral);border-radius:2px;height:3px;width:12px"></i>Fecha límite</span>
-      </div>
+      <div class="legend" id="legend"></div>
       <div class="status" id="status"></div>
     </section>
     <div class="side">
@@ -199,7 +199,7 @@ ul{list-style:none;margin:0;padding:0}
   <form id="form">
     <h3 id="fTitle">Nueva tarea</h3>
     <label>Qué es<input id="fName" required autocomplete="off"></label>
-    <label>Categoría<select id="fCat"><option value="leinn">LEINN</option><option value="dillo">Dillo</option><option value="personal">Personal</option><option value="descargo">Descargo</option></select></label>
+    <label>Categoría<select id="fCat"></select></label>
     <div class="two"><label>Día para hacerla<input type="date" id="fDate"></label><label>Hora<input type="time" id="fStart"></label></div>
     <div class="two"><label>Duración<span class="durw"><input type="number" id="fMins" min="0" step="any" inputmode="decimal"><select id="fUnit"><option value="h">horas</option><option value="min">min</option></select></span></label><label>Fecha límite<input type="date" id="fDead"></label></div>
     <div class="fb"><button type="button" class="del" id="fDel">Borrar</button><button type="button" id="fCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
@@ -216,6 +216,14 @@ ul{list-style:none;margin:0;padding:0}
     <label>Contraseña<input id="sPass" type="password" autocomplete="current-password"></label>
     <p class="hint" id="sMsg"></p>
     <div class="fb"><button type="button" class="del" id="sOut">Cerrar sesión</button><button type="button" id="sCancel">Cerrar</button><button type="submit" class="pri">Conectar</button></div>
+  </form>
+</div>
+<div class="sheet" id="scat">
+  <form id="catForm">
+    <h3>Categorías</h3>
+    <p class="hint">Cambia el nombre o el color, añade o borra. Las tareas de una categoría borrada se quedan en gris.</p>
+    <div id="catList"></div>
+    <div class="fb"><button type="button" class="del" id="catAdd" style="color:var(--sea)">+ Nueva categoría</button><button type="button" id="catCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
   </form>
 </div>
 <script src="app.js"></script>
