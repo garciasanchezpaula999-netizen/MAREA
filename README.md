@@ -9,7 +9,7 @@ Todo es gratis. Unos 10 minutos en total.
 4. Pulsa **Create repository** y dime "hecho".
 
 Yo subo la app y la activo. Quedará en:
-https://garciasanchezpaula999-netizen.github.io/marea/
+https://garciasanchezpaula999-netizen.github.io/MAREA/
 
 ## 2. Sincronizar móvil y ordenador (5 min)
 1. Entra en https://supabase.com y crea una cuenta gratis (puedes usar "Continue with GitHub").

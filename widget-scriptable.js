@@ -5,7 +5,7 @@ const ANON_KEY = "PEGA_AQUI_LA_ANON_KEY";
 const EMAIL = "tu@email.com";
 const PASSWORD = "tu_contraseña";
 // 2) Dirección de tu app, para que al tocar el widget se abra Marea.
-const APP_URL = "https://garciasanchezpaula999-netizen.github.io/marea/";
+const APP_URL = "https://garciasanchezpaula999-netizen.github.io/MAREA/";
 
 const COLORS = { leinn: "#6fa3e0", dillo: "#f09a86", personal: "#79c79a", descargo: "#ad93e6" };
 const pad = n => String(n).padStart(2, "0");

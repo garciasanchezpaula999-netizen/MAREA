@@ -53,7 +53,8 @@ header{display:flex;align-items:center;gap:20px;padding:8px 0 18px}
 .grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
 .card{background:var(--panel);border-radius:20px;padding:18px}
 .mhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.mhead h2{margin:0;font-size:22px;font-weight:800;flex:1;text-transform:capitalize}
+.mhead h2{margin:0;font-size:22px;font-weight:800;flex:1}
+.mhead h2::first-letter,.dhead h3::first-letter{text-transform:uppercase}
 .ib{border:0;background:var(--bg);border-radius:12px;min-width:44px;height:44px;font-size:18px;font-weight:700}
 .dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .dow div{text-align:center;font-size:13px;color:var(--soft);padding:4px 0}
@@ -70,7 +71,7 @@ header{display:flex;align-items:center;gap:20px;padding:8px 0 18px}
 .legend span{display:flex;align-items:center;gap:6px}
 .side{display:grid;gap:24px}
 .dhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.dhead h3{margin:0;font-size:20px;font-weight:800;flex:1;text-transform:capitalize}
+.dhead h3{margin:0;font-size:20px;font-weight:800;flex:1}
 .add{border:0;background:var(--sea);color:var(--bg);border-radius:12px;padding:0 14px;height:40px;font-weight:700;white-space:nowrap}
 ul{list-style:none;margin:0;padding:0}
 .row{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
