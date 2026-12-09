@@ -236,7 +236,7 @@ ul{list-style:none;margin:0;padding:0}
     <div class="fb"><button type="button" class="del" id="catAdd" style="color:var(--sea)">+ Nueva categoría</button><button type="button" id="catCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
   </form>
 </div>
-<script src="app.js"></script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script src="app.js?v=9"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>
