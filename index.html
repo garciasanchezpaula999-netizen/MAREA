@@ -123,6 +123,14 @@ ul{list-style:none;margin:0;padding:0}
 .sheet label{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:600}
 .sheet input,.sheet select{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
 .durw{display:flex;gap:6px}.durw input{flex:1}.durw select{width:auto;flex:none}
+.seg{display:flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;min-height:40px;font-weight:700;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--sea);box-shadow:0 1px 3px #0001}
+.two[hidden]{display:none}
+.evsq{width:26px;height:26px;flex:none;display:grid;place-items:center}
+.evsq i{width:12px;height:12px;border-radius:3px;display:block}
+.dot.ev{border-radius:2px}
+.row.event .x b{font-weight:700}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .fb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .fb button{border:0;border-radius:12px;padding:0 16px;height:44px;font-weight:700;background:var(--panel)}
@@ -198,10 +206,12 @@ ul{list-style:none;margin:0;padding:0}
 <div class="sheet" id="sheet">
   <form id="form">
     <h3 id="fTitle">Nueva tarea</h3>
+    <div class="seg" role="radiogroup" aria-label="Tipo"><button type="button" data-ty="task" aria-pressed="true">Tarea por hacer</button><button type="button" data-ty="event" aria-pressed="false">Evento fijo</button></div>
     <label>Qué es<input id="fName" required autocomplete="off"></label>
     <label>Categoría<select id="fCat"></select></label>
-    <div class="two"><label>Día para hacerla<input type="date" id="fDate"></label><label>Hora<input type="time" id="fStart"></label></div>
-    <div class="two"><label>Duración<span class="durw"><input type="number" id="fMins" min="0" step="any" inputmode="decimal"><select id="fUnit"><option value="h">horas</option><option value="min">min</option></select></span></label><label>Fecha límite<input type="date" id="fDead"></label></div>
+    <div class="two"><label><span id="lDate">Día para hacerla</span><input type="date" id="fDate"></label><label><span id="lStart">Hora</span><input type="time" id="fStart"></label></div>
+    <div class="two" id="evRow" hidden><label>Hasta<input type="time" id="fEnd"></label><span></span></div>
+    <div class="two" id="taskRow"><label>Duración<span class="durw"><input type="number" id="fMins" min="0" step="any" inputmode="decimal"><select id="fUnit"><option value="h">horas</option><option value="min">min</option></select></span></label><label>Fecha límite<input type="date" id="fDead"></label></div>
     <div class="fb"><button type="button" class="del" id="fDel">Borrar</button><button type="button" id="fCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
   </form>
 </div>

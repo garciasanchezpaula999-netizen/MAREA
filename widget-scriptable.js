@@ -39,15 +39,16 @@ try {
   error = "No puedo conectar";
 }
 
-const deHoy = tareas.filter(t => t.date === HOY && !t.done).sort((a, b) => (a.start || "99").localeCompare(b.start || "99"));
-const urgentes = tareas.filter(t => !t.done && t.deadline && t.deadline <= EN2).length;
+const deHoy = tareas.filter(t => t.date === HOY && !t.done && t.type !== "event");
+const lista = tareas.filter(t => t.date === HOY && (t.type === "event" || !t.done)).sort((a, b) => (a.start || "99").localeCompare(b.start || "99"));
+const urgentes = tareas.filter(t => !t.done && t.type !== "event" && t.deadline && t.deadline <= EN2).length;
 
 // Avisos 2 dias antes de cada fecha limite, a las 9:00
 if (!config.runsInWidget) {
   try {
     await Notification.removeAllPending();
     for (const t of tareas) {
-      if (t.done || !t.deadline) continue;
+      if (t.done || !t.deadline || t.type === "event") continue;
       const p = t.deadline.split("-").map(Number);
       const cuando = new Date(p[0], p[1] - 1, p[2] - 2, 9, 0);
       if (cuando < new Date()) continue;
@@ -77,8 +78,8 @@ sub.textColor = gris;
 w.addSpacer(6);
 
 const max = config.widgetFamily === "large" ? 9 : 3;
-for (const t of deHoy.slice(0, max)) {
-  const l = w.addText("• " + (t.start ? t.start + " " : "") + t.title);
+for (const t of lista.slice(0, max)) {
+  const l = w.addText((t.type === "event" ? "▪ " : "• ") + (t.start ? t.start + " " : "") + t.title);
   l.font = Font.mediumSystemFont(12);
   l.textColor = tinta;
   l.lineLimit = 1;
