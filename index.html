@@ -25,7 +25,7 @@
 --bg:light-dark(#ffffff,#0b1a22);--ink:light-dark(#10232d,#e7f0f3);--soft:light-dark(#5d7380,#93a9b3);
 --line:light-dark(#e3ecef,#1d3440);--panel:light-dark(#f3f8fa,#112631);--sea:light-dark(#1f6f8b,#5bb4d1);
 --sea2:light-dark(#cfe7ef,#17394a);--sand:light-dark(#f6eedf,#2a2a22);--coral:light-dark(#d9573f,#ff8a72);
---leinn:#6fa3e0;--dillo:#f09a86;--personal:#79c79a;--descargo:#ad93e6;--fijo:light-dark(#b7c4ca,#4a5f69)}
+--leinn:#6fa3e0;--dillo:#f09a86;--personal:#79c79a;--descargo:#ad93e6;--fijo:light-dark(#b7c4ca,#4a5f69);--fest:light-dark(#c2621b,#ffb27a);--festbg:light-dark(#fde6cf,#3a2a1c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -69,6 +69,11 @@ header{display:flex;align-items:center;gap:20px;padding:8px 0 18px}
 .day .n{font-weight:700;font-size:15px;width:28px;height:28px;line-height:28px;border-radius:50%;text-align:center}
 .day.today .n{background:var(--sea);color:var(--bg)}
 .day.sel{outline:2px solid var(--sea)}
+.day.fest{background:var(--festbg)}
+.day.fest .n{color:var(--fest)}
+.day.today.fest .n{background:var(--fest);color:#fff}
+.festb{border:0;background:var(--bg);color:var(--fest);border-radius:12px;padding:0 12px;height:40px;font-weight:700;white-space:nowrap}
+.festb.on{background:var(--festbg)}
 .dots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
 .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
 .dot.done{opacity:.3}
@@ -181,7 +186,7 @@ ul{list-style:none;margin:0;padding:0}
     </section>
     <div class="side">
       <section class="card daycard">
-        <div class="dhead"><h3 id="dTitle"></h3><button class="add" id="addBtn">+ Añadir</button></div>
+        <div class="dhead"><h3 id="dTitle"></h3><button class="festb" id="festBtn">Festivo</button><button class="add" id="addBtn">+ Añadir</button></div>
         <ul id="dayList"></ul>
       </section>
       <section class="card pendcard pend">
@@ -236,7 +241,7 @@ ul{list-style:none;margin:0;padding:0}
     <div class="fb"><button type="button" class="del" id="catAdd" style="color:var(--sea)">+ Nueva categoría</button><button type="button" id="catCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
   </form>
 </div>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

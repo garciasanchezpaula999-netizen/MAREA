@@ -44,11 +44,12 @@ const LS='marea.tasks.v1',LSD='marea.dirty.v1',LSC='marea.cfg.v1';
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let all=lsGet(LS,[]);let dirty=new Set(lsGet(LSD,[]));
-const refresh=()=>{tasks=all.filter(t=>!t.deleted&&t.id!=='__cats');const c=all.find(t=>t.id==='__cats'&&!t.deleted);CATS=Array.isArray(c?.cats)&&c.cats.length?c.cats:DEF_CATS;renderCats()};
+let FEST=new Set();
+const refresh=()=>{tasks=all.filter(t=>!t.deleted&&!String(t.id).startsWith('__'));const f=all.find(t=>t.id==='__fest'&&!t.deleted);FEST=new Set(Array.isArray(f?.dates)?f.dates:[]);const c=all.find(t=>t.id==='__cats'&&!t.deleted);CATS=Array.isArray(c?.cats)&&c.cats.length?c.cats:DEF_CATS;renderCats()};
 function renderCats(){
   const sel=$('#fCat');const v=sel.value;
   sel.innerHTML=CATS.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');if(v&&hasCat(v))sel.value=v;
-  $('#legend').innerHTML=CATS.map(c=>'<span><i class="dot" style="background:'+esc(c.color)+'"></i>'+esc(c.name)+'</span>').join('')+'<span><i class="dot" style="background:var(--coral);border-radius:2px;height:3px;width:12px"></i>Fecha límite</span>';
+  $('#legend').innerHTML=CATS.map(c=>'<span><i class="dot" style="background:'+esc(c.color)+'"></i>'+esc(c.name)+'</span>').join('')+'<span><i class="dot" style="background:var(--coral);border-radius:2px;height:3px;width:12px"></i>Fecha límite</span><span><i class="dot" style="background:var(--festbg);border:1px solid var(--fest);border-radius:3px;width:12px;height:12px"></i>Festivo</span>';
 }
 const persist=()=>{lsSet(LS,all);lsSet(LSD,[...dirty])};
 const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -126,7 +127,7 @@ function renderMonth(){
     const d=new Date(start);d.setDate(start.getDate()+i);const s=ymd(d);
     if(i===35&&d.getMonth()!==view.getMonth())break;
     const ts=tasks.filter(t=>t.date===s);const dl=tasks.some(t=>t.type!=='event'&&t.deadline===s&&!t.done);
-    const cls=['day',d.getMonth()!==view.getMonth()?'out':'',s===today?'today':'',s===sel?'sel':''].join(' ');
+    const cls=['day',FEST.has(s)?'fest':'',d.getMonth()!==view.getMonth()?'out':'',s===today?'today':'',s===sel?'sel':''].join(' ');
     h+='<button class="'+cls+'" data-d="'+s+'" aria-label="'+esc(longDate(s))+', '+ts.length+' tareas"><span class="n">'+d.getDate()+'</span><span class="dots">'+
       ts.slice(0,6).map(t=>'<i class="dot'+(t.type==='event'?' ev':t.done?' done':'')+'" style="background:'+esc(col(t.cat))+'"></i>').join('')+'</span>'+(dl?'<span class="dl"></span>':'')+'</button>';
   }
@@ -148,7 +149,8 @@ function taskRow(t,showDate,lead){
     '<button class="edit x" data-ed="'+esc(t.id)+'"><b>'+esc(t.title)+'</b><small>'+esc(catName(t.cat)+(meta.length?' · '+meta.join(' · '):''))+'</small></button></li>';
 }
 function renderDay(){
-  $('#dTitle').textContent=sel===today?'Hoy, '+longDate(sel).split(' ').slice(1).join(' '):longDate(sel);
+  $('#dTitle').textContent=(sel===today?'Hoy, '+longDate(sel).split(' ').slice(1).join(' '):longDate(sel))+(FEST.has(sel)?' · festivo':'');
+  $('#festBtn').textContent=FEST.has(sel)?'Quitar festivo':'Festivo';$('#festBtn').classList.toggle('on',FEST.has(sel));
   const dayT=tasks.filter(t=>t.date===sel);
   // si una tarea ocupa ese hueco (p. ej. auditorías 8-20), la rutina fija de ese rato se oculta
   const covered=f=>dayT.some(t=>t.start&&t.mins&&toMin(f[0])>=toMin(t.start)&&toMin(f[0])<toMin(t.start)+Number(t.mins));
@@ -258,6 +260,7 @@ function findSlot(mins,cat,from,until,extra,pending){
   for(let i=0;i<=45;i++){
     const date=addDays(from,i);if(until&&date>until)break;
     const dow=parse(date).getDay();
+    if(FEST.has(date))continue;
     if(load(date,extra)+mins>DAY_CAP)continue;
     const b=busy(date).concat(pending.filter(p=>p.date===date).map(p=>[p.s,p.e]));
     for(const w of WIN[dow]){
@@ -380,6 +383,7 @@ function openForm(t){
 }
 const closeAll=()=>{$('#sheet').classList.remove('show');$('#sset').classList.remove('show')};
 $('#addBtn').onclick=()=>openForm(null);
+$('#festBtn').onclick=()=>{const cur=all.find(t=>t.id==='__fest')||{id:'__fest'};const d=new Set(FEST);d.has(sel)?d.delete(sel):d.add(sel);put({...cur,dates:[...d].sort(),deleted:false})};
 $('#fCancel').onclick=closeAll;$('#sCancel').onclick=closeAll;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeAll()};
 $('#sset').onclick=e=>{if(e.target.id==='sset')closeAll()};
