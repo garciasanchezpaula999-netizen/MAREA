@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Echo · inglés</title>
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Echo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1020);--ink:light-dark(#16172b,#eceefe);--soft:light-dark(#62657f,#a2a5c4);
+--line:light-dark(#e6e7f2,#26284a);--panel:light-dark(#f4f4fb,#181a33);--acc:light-dark(#4f46e5,#8b85ff);--acc2:light-dark(#e3e1ff,#2b2960);
+--ok:light-dark(#15925a,#4fd68f);--okbg:light-dark(#dcf5e8,#153a2a);--bad:light-dark(#d2453a,#ff7d72);--badbg:light-dark(#fde3e0,#3e1f1d);--gold:light-dark(#c27a00,#ffc44d)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Manrope,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:32px;font-weight:800;color:var(--acc)}
+h2{font-size:22px;font-weight:800}
+h3{font-size:18px;font-weight:800}
+p{margin:0}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+.row{display:flex;gap:10px;align-items:center}
+.col{display:flex;flex-direction:column;gap:12px}
+.grow{flex:1}
+.card{background:var(--panel);border-radius:20px;padding:16px}
+.btn{border:0;border-radius:16px;padding:14px 18px;font-weight:800;min-height:52px;background:var(--acc);color:#fff;font-size:17px}
+.btn.big{width:100%;min-height:60px;font-size:19px}
+.btn.alt{background:var(--acc2);color:var(--acc)}
+.btn.ghost{background:transparent;color:var(--acc);padding:10px 12px;min-height:44px}
+.btn.ok{background:var(--ok);color:#fff}
+.btn:disabled{opacity:.45}
+.chip{border:0;background:var(--panel);border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px;min-height:40px}
+.chip.on{background:var(--acc);color:#fff}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+.tabs button{flex:1;max-width:150px;border:0;background:none;padding:6px 4px;border-radius:12px;font-weight:700;font-size:13px;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px}
+.tabs button span{font-size:22px;line-height:1}
+.tabs button[aria-selected=true]{color:var(--acc)}
+.view{display:none}
+.view.on{display:block}
+.top{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.sync{border:0;background:var(--panel);color:var(--soft);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;min-height:34px}
+.sync.ok{color:var(--ok)}
+.ring{--p:0;width:116px;height:116px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--acc2) 0);display:grid;place-items:center;flex:none}
+.ring div{width:92px;height:92px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center;line-height:1.1}
+.ring b{font-size:28px;font-weight:800}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat div{background:var(--bg);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;font-weight:800}
+.stat span{font-size:12px;color:var(--soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:0;background:var(--panel);border-radius:18px;padding:14px;text-align:left;min-height:96px;display:flex;flex-direction:column;gap:4px}
+.tile b{font-size:17px}
+.tile span{font-size:13px;color:var(--soft)}
+.tile i{font-style:normal;font-size:24px}
+.lvl{display:inline-block;background:var(--acc2);color:var(--acc);border-radius:8px;padding:1px 8px;font-size:13px;font-weight:800}
+/* ejercicio */
+.exhead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.bar{flex:1;height:12px;background:var(--panel);border-radius:999px;overflow:hidden}
+.bar div{height:100%;background:var(--acc);border-radius:999px;transition:width .3s}
+.xbtn{border:0;background:var(--panel);border-radius:12px;width:44px;height:44px;font-size:20px;font-weight:700}
+.blk{font-size:13px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.06em}
+.q{font-size:24px;font-weight:800;line-height:1.25;margin:6px 0 14px}
+.q .gap{display:inline-block;min-width:60px;border-bottom:3px solid var(--acc);margin:0 4px}
+.sub{color:var(--soft);margin-bottom:14px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:14px 16px;text-align:left;font-weight:700;font-size:17px;min-height:56px}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.speak{border:0;background:var(--acc);color:#fff;border-radius:22px;width:96px;height:96px;font-size:40px;display:grid;place-items:center;margin:8px auto}
+.row .speak{margin:8px 0}
+.speak.slow{width:60px;height:60px;font-size:20px;border-radius:16px;background:var(--acc2);color:var(--acc);font-weight:800}
+.mic{border:0;background:var(--bad);color:#fff;border-radius:50%;width:88px;height:88px;font-size:36px;display:grid;place-items:center;margin:10px auto}
+.mic.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 12px color-mix(in srgb,var(--bad) 25%,transparent)}}
+input.txt,textarea.txt,select.txt{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:18px}
+textarea.txt{min-height:90px;resize:vertical}
+.fb{margin-top:14px;border-radius:16px;padding:14px;font-weight:600}
+.fb.ok{background:var(--okbg)}
+.fb.bad{background:var(--badbg)}
+.fb b.t{display:block;font-size:18px;font-weight:800;margin-bottom:4px}
+.fb.ok b.t{color:var(--ok)}
+.fb.bad b.t{color:var(--bad)}
+.w{display:inline;border:0;background:none;padding:0;border-radius:6px;font-weight:700;font-size:inherit}
+.w.hit{color:var(--ok)}
+.w.miss{color:var(--bad);text-decoration:underline wavy;text-underline-offset:4px}
+.live{min-height:28px;color:var(--soft);text-align:center;font-style:italic;margin-bottom:6px}
+.foot{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 70px);margin-top:18px;display:flex;gap:10px}
+.word{font-size:34px;font-weight:800;text-align:center;margin:8px 0 2px}
+.trans{text-align:center;font-size:20px;color:var(--soft);margin-bottom:10px}
+.exa{background:var(--bg);border-radius:14px;padding:12px;margin-top:8px}
+/* chat */
+.modes{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:0 -16px 10px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.modes .chip{white-space:nowrap}
+.chat{display:flex;flex-direction:column;gap:10px;min-height:40vh}
+.msg{max-width:86%;padding:10px 14px;border-radius:18px;font-size:17px}
+.msg.sam{background:var(--panel);align-self:flex-start;border-bottom-left-radius:6px}
+.msg.me{background:var(--acc);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.msg .es{font-size:14px;color:var(--soft);margin-top:6px;display:none}
+.msg.showes .es{display:block}
+.msg .acts{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.msg .acts button{border:0;background:var(--bg);border-radius:10px;font-size:13px;font-weight:700;padding:4px 10px;min-height:32px;color:var(--acc)}
+.fix{align-self:flex-end;max-width:90%;background:light-dark(#fff6e0,#2f2814);border-radius:14px;padding:10px 12px;font-size:15px}
+.fix b{color:var(--gold)}
+.tip{align-self:flex-start;max-width:90%;background:var(--okbg);border-radius:14px;padding:10px 12px;font-size:15px}
+.composer{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 70px);background:var(--bg);padding-top:10px;display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;min-height:52px;max-height:140px;border:2px solid var(--line);border-radius:16px;padding:12px;font-size:17px;background:var(--bg);resize:none}
+.composer .mic{width:52px;height:52px;font-size:22px;margin:0;flex:none}
+.composer .btn{min-height:52px;padding:0 16px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:10px}
+.bars div{flex:1;background:var(--acc2);border-radius:6px 6px 2px 2px;position:relative;min-height:3px}
+.bars div.met{background:var(--acc)}
+.blabels{display:flex;gap:4px;font-size:11px;color:var(--soft);text-align:center}
+.blabels span{flex:1}
+.list{display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:10px;background:var(--panel);border:0;border-radius:14px;padding:12px 14px;text-align:left;width:100%;min-height:56px}
+.li b{flex:1;font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.dot.part{background:var(--gold)}
+.dot.done{background:var(--ok)}
+label.f{display:block;font-weight:700;margin:12px 0 6px}
+.note{background:var(--acc2);border-radius:14px;padding:12px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;z-index:9;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+#v-ex .foot{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <!-- HOY -->
+  <section class="view on" id="v-home">
+    <div class="top">
+      <div class="grow"><h1>Echo</h1><p class="soft" id="hello">Tu inglés, cada día un poco.</p></div>
+      <button class="sync" id="syncBtn">Sincronizar</button>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div class="ring" id="ring"><div><span><b id="minToday">0</b><br><span class="small soft" id="minGoal">de 30 min</span></span></div></div>
+        <div class="grow col" style="gap:4px">
+          <h3 id="streakTxt">🔥 0 días seguidos</h3>
+          <p class="small soft" id="todayTxt">Hoy aún no has practicado.</p>
+        </div>
+      </div>
+      <div class="stat">
+        <div><b id="stWords">0</b><span>palabras aprendidas</span></div>
+        <div><b id="stLis">1</b><span>nivel listening</span></div>
+        <div><b id="stSpk">1</b><span>nivel speaking</span></div>
+      </div>
+    </div>
+    <div class="col" style="margin-top:14px">
+      <button class="btn big" id="startBtn">Empezar sesión de hoy</button>
+      <p class="small soft" style="text-align:center" id="startInfo"></p>
+    </div>
+    <h3 style="margin:22px 0 10px">Practicar algo suelto</h3>
+    <div class="grid2">
+      <button class="tile" data-go="review"><i>🔁</i><b>Repaso</b><span id="tDue">0 pendientes</span></button>
+      <button class="tile" data-go="new"><i>✨</i><b>Palabras nuevas</b><span>Con audio y ejemplo</span></button>
+      <button class="tile" data-go="listen"><i>🎧</i><b>Escuchar</b><span id="tLis">Nivel 1</span></button>
+      <button class="tile" data-go="speak"><i>🗣️</i><b>Hablar</b><span id="tSpk">Nivel 1</span></button>
+      <button class="tile" data-go="pairs"><i>👄</i><b>Pronunciación</b><span>Sonidos difíciles</span></button>
+      <button class="tile" data-go="sam"><i>💬</i><b>Hablar con Sam</b><span>Tu amigo de Austin</span></button>
+    </div>
+  </section>
+
+  <!-- APRENDER -->
+  <section class="view" id="v-learn">
+    <div class="top"><div class="grow"><h1>Aprender</h1><p class="soft">Vocabulario y gramática de A1 a C2.</p></div></div>
+    <h3 style="margin-bottom:10px">Vocabulario</h3>
+    <div class="card col">
+      <div class="row" style="flex-wrap:wrap;gap:6px" id="lvlChips"></div>
+      <div class="list" id="topicList"></div>
+    </div>
+    <div class="card col" style="margin-top:12px">
+      <h3>✨ Más palabras con IA</h3>
+      <p class="small soft">Escribe un tema y te creo 10 palabras de tu nivel. Por ejemplo: reuniones con clientes, Instagram, aeropuerto, emociones.</p>
+      <div class="row"><input class="txt grow" id="aiTopic" placeholder="Tema"><button class="btn" id="aiWordsBtn">Crear</button></div>
+    </div>
+    <h3 style="margin:20px 0 10px">Gramática</h3>
+    <div class="list" id="gramList"></div>
+  </section>
+
+  <!-- EJERCICIO -->
+  <section class="view" id="v-ex">
+    <div class="exhead"><button class="xbtn" id="exClose" aria-label="Terminar">✕</button><div class="bar"><div id="exBar" style="width:0"></div></div><span class="small soft" id="exMin"></span></div>
+    <div id="exBody"></div>
+  </section>
+
+  <!-- SAM -->
+  <section class="view" id="v-sam">
+    <div class="top"><div class="grow"><h1>Sam</h1><p class="soft small">Tu amigo de Austin. Háblale por voz o escribe.</p></div><button class="sync" id="newChat">Nueva charla</button></div>
+    <div class="modes" id="modes"></div>
+    <div id="samNoKey" class="note hide">Para hablar con Sam necesitas tu clave gratis de Gemini. Ve a <b>Progreso → Ajustes</b> y pégala (te explico cómo sacarla allí).</div>
+    <div class="chat" id="chat"></div>
+    <div class="composer" id="composer">
+      <button class="mic" id="samMic" aria-label="Hablar">🎙️</button>
+      <textarea id="samTxt" placeholder="Escribe o pulsa el micro" rows="1"></textarea>
+      <button class="btn" id="samSend">➤</button>
+    </div>
+  </section>
+
+  <!-- PROGRESO -->
+  <section class="view" id="v-prog">
+    <div class="top"><div class="grow"><h1>Progreso</h1></div></div>
+    <div class="card">
+      <h3>Minutos, últimas 2 semanas</h3>
+      <div class="bars" id="bars"></div>
+      <div class="blabels" id="blabels"></div>
+    </div>
+    <div class="card" style="margin-top:12px" id="lvlStats"></div>
+    <h2 style="margin:22px 0 6px">Ajustes</h2>
+    <div class="card">
+      <label class="f" for="setLevel">Mi nivel (para Sam, listening y speaking)</label>
+      <select class="txt" id="setLevel"><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
+      <label class="f" for="setGoal">Meta diaria (minutos)</label>
+      <input class="txt" id="setGoal" type="number" min="5" max="180" step="5">
+      <label class="f" for="setVoice">Voz (inglés americano)</label>
+      <div class="row"><select class="txt grow" id="setVoice"></select><button class="btn alt" id="testVoice">▶︎</button></div>
+      <label class="f" for="setRate">Velocidad de la voz</label>
+      <input id="setRate" type="range" min="0.6" max="1.3" step="0.05" style="width:100%">
+      <p class="small soft" id="rateTxt"></p>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Clave gratis de Gemini (para Sam y la IA)</h3>
+      <p class="small soft" style="margin:6px 0">1. Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu Gmail. 2. Pulsa “Create API key”. 3. Cópiala y pégala aquí. Es gratis y no pide tarjeta. No le cuentes a Sam datos muy personales: en el plan gratis Google puede usar las conversaciones para mejorar sus modelos.</p>
+      <div class="row"><input class="txt grow" id="setKey" type="password" placeholder="AIza..." autocomplete="off"><button class="btn" id="saveKey">Guardar</button></div>
+      <p class="small soft" id="keyTxt" style="margin-top:6px"></p>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h3>Sincronizar móvil y ordenador</h3>
+      <p class="small soft" style="margin:6px 0">Entra con el mismo email y contraseña que usas en Marea.</p>
+      <div id="loginBox" class="col">
+        <input class="txt" id="lgEmail" type="email" placeholder="Email" autocomplete="username">
+        <input class="txt" id="lgPass" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <button class="btn" id="lgBtn">Entrar</button>
+      </div>
+      <div id="loggedBox" class="row hide"><p class="grow small" id="lgWho"></p><button class="btn alt" id="lgOut">Salir</button></div>
+    </div>
+    <p class="small soft" style="margin-top:16px;text-align:center">Echo · hecha para Paula · 100% gratis</p>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="home" aria-selected="true"><span>🏠</span>Hoy</button>
+  <button role="tab" data-tab="learn" aria-selected="false"><span>📚</span>Aprender</button>
+  <button role="tab" data-tab="sam" aria-selected="false"><span>💬</span>Sam</button>
+  <button role="tab" data-tab="prog" aria-selected="false"><span>📈</span>Progreso</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script src="data-vocab.js"></script>
+<script src="data-grammar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
