@@ -153,44 +153,60 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
         <div class="grow col" style="gap:4px">
           <h3 id="streakTxt">🔥 0 días seguidos</h3>
           <p class="small soft" id="todayTxt">Hoy aún no has practicado.</p>
+          <p class="small soft" id="freezeTxt"></p>
         </div>
       </div>
+      <div class="row" style="margin-top:12px"><div class="bar"><div id="weekBar" style="width:0"></div></div><span class="small soft" id="weekTxt"></span></div>
       <div class="stat">
         <div><b id="stWords">0</b><span>palabras aprendidas</span></div>
         <div><b id="stLis">1</b><span>nivel listening</span></div>
         <div><b id="stSpk">1</b><span>nivel speaking</span></div>
       </div>
     </div>
+    <div class="card hide" id="placeCard" style="margin-top:14px;background:var(--acc2)">
+      <h3>🎯 Haz la prueba de nivel</h3>
+      <p class="small" style="margin:6px 0 10px">Unos 10 minutos. Lo que ya sabes se marca como superado y empiezas en tu nivel real.</p>
+      <button class="btn" data-go="place">Empezar la prueba</button>
+    </div>
     <div class="col" style="margin-top:14px">
       <button class="btn big" id="startBtn">Empezar sesión de hoy</button>
       <p class="small soft" style="text-align:center" id="startInfo"></p>
     </div>
+    <div class="card" style="margin-top:14px">
+      <h3>Misiones de hoy</h3>
+      <div id="missions" style="margin-top:6px"></div>
+    </div>
     <h3 style="margin:22px 0 10px">Practicar algo suelto</h3>
     <div class="grid2">
       <button class="tile" data-go="review"><i>🔁</i><b>Repaso</b><span id="tDue">0 pendientes</span></button>
-      <button class="tile" data-go="new"><i>✨</i><b>Palabras nuevas</b><span>Con audio y ejemplo</span></button>
+      <button class="tile" data-go="new"><i>📍</i><b>Siguiente unidad</b><span>Del camino</span></button>
       <button class="tile" data-go="listen"><i>🎧</i><b>Escuchar</b><span id="tLis">Nivel 1</span></button>
       <button class="tile" data-go="speak"><i>🗣️</i><b>Hablar</b><span id="tSpk">Nivel 1</span></button>
       <button class="tile" data-go="pairs"><i>👄</i><b>Pronunciación</b><span>Sonidos difíciles</span></button>
-      <button class="tile" data-go="sam"><i>💬</i><b>Hablar con Sam</b><span>Tu amigo de Austin</span></button>
+      <button class="tile" data-go="read"><i>📖</i><b>Reading</b><span>Textos de tu nivel</span></button>
+      <button class="tile" data-go="errors"><i>🎯</i><b>Mis errores</b><span id="tErr"></span></button>
+      <button class="tile" data-go="sam" style="grid-column:1/-1"><i>💬</i><b>Hablar con Sam</b><span>Tu amigo de Austin</span></button>
     </div>
   </section>
 
-  <!-- APRENDER -->
+  <!-- CAMINO -->
   <section class="view" id="v-learn">
-    <div class="top"><div class="grow"><h1>Aprender</h1><p class="soft">Vocabulario y gramática de A1 a C2.</p></div></div>
-    <h3 style="margin-bottom:10px">Vocabulario</h3>
-    <div class="card col">
-      <div class="row" style="flex-wrap:wrap;gap:6px" id="lvlChips"></div>
-      <div class="list" id="topicList"></div>
-    </div>
-    <div class="card col" style="margin-top:12px">
+    <div class="top"><div class="grow"><h1>Camino</h1><p class="soft">Sigue el orden de tus libros de English Path, de A1 a C1.</p></div></div>
+    <div class="card" id="nextUnit"></div>
+    <div class="row" style="flex-wrap:wrap;gap:6px;margin:16px 0 10px" id="lvlChips"></div>
+    <p class="small soft" style="margin-bottom:8px">📗 vocabulario · 📘 gramática · 📖 reading. Toca una unidad para hacerla o saltarla con un examen.</p>
+    <div class="list" id="unitList"></div>
+    <h3 style="margin:22px 0 10px">📖 Reading</h3>
+    <div class="list" id="readList"></div>
+    <button class="btn alt" id="aiReadBtn" style="margin-top:10px;width:100%">✨ Lectura nueva con IA</button>
+    <h3 style="margin:22px 0 10px">🎯 Mis errores</h3>
+    <button class="btn alt" id="errBtn" data-go="errors" style="width:100%"></button>
+    <div class="card col" style="margin-top:22px">
       <h3>✨ Más palabras con IA</h3>
       <p class="small soft">Escribe un tema y te creo 10 palabras de tu nivel. Por ejemplo: reuniones con clientes, Instagram, aeropuerto, emociones.</p>
       <div class="row"><input class="txt grow" id="aiTopic" placeholder="Tema"><button class="btn" id="aiWordsBtn">Crear</button></div>
     </div>
-    <h3 style="margin:20px 0 10px">Gramática</h3>
-    <div class="list" id="gramList"></div>
+    <button class="btn ghost" data-go="place" style="margin-top:14px;width:100%">🎯 Repetir la prueba de nivel</button>
   </section>
 
   <!-- EJERCICIO -->
@@ -225,6 +241,8 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
     <div class="card">
       <label class="f" for="setLevel">Mi nivel (para Sam, listening y speaking)</label>
       <select class="txt" id="setLevel"><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
+      <label class="f" for="setPace">Ritmo</label>
+      <select class="txt" id="setPace"><option value="normal">Normal: 1 unidad por sesión</option><option value="rapido">Rápido: 2 unidades por sesión</option><option value="intensivo">Intensivo: 3 unidades por sesión</option></select>
       <label class="f" for="setGoal">Meta diaria (minutos)</label>
       <input class="txt" id="setGoal" type="number" min="5" max="180" step="5">
       <label class="f" for="setVoice">Voz (inglés americano)</label>
@@ -255,13 +273,15 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
 
 <nav class="tabs" role="tablist">
   <button role="tab" data-tab="home" aria-selected="true"><span>🏠</span>Hoy</button>
-  <button role="tab" data-tab="learn" aria-selected="false"><span>📚</span>Aprender</button>
+  <button role="tab" data-tab="learn" aria-selected="false"><span>📍</span>Camino</button>
   <button role="tab" data-tab="sam" aria-selected="false"><span>💬</span>Sam</button>
   <button role="tab" data-tab="prog" aria-selected="false"><span>📈</span>Progreso</button>
 </nav>
 <div class="toast" id="toast"></div>
 <script src="data-vocab.js"></script>
-<script src="data-grammar.js"></script>
+<script src="data-gram.js"></script>
+<script src="data-sent.js"></script>
+<script src="data-read.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

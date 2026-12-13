@@ -15,18 +15,28 @@ function toast(t,ms=2200){const e=$('#toast');e.textContent=t;e.classList.add('o
 
 // ---------- contenido ----------
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const BASE=[];
-for(const[l,txt]of Object.entries(window.ECHO_VOCAB)){let topic='';for(const ln of txt.split('\n')){const s=ln.trim();if(!s)continue;if(s[0]==='#'){topic=s.slice(1).trim();continue}const[en,es,ex]=s.split('|');BASE.push({id:'v:'+l+':'+slug(en),en,es,ex,lvl:l,topic})}}
+const VT=[],BASE=[],seenId=new Set();
+for(const[n,l,t,txt]of window.ECHO_VTOPICS){const v={n,lvl:l,t,cards:[]};for(const ln of txt.split('\n')){const[en,es,ex]=ln.split('|');if(!en||!es)continue;let id='v:'+l+':'+slug(en);if(seenId.has(id))id+='-'+n;seenId.add(id);const c={id,en:en.trim(),es:es.trim(),ex:(ex||'').trim(),lvl:l,topic:t,u:n};v.cards.push(c);BASE.push(c)}VT.push(v)}
 const SENT=[];
 for(const[l,txt]of Object.entries(window.ECHO_SENT))for(const ln of txt.split('\n')){const[en,es]=ln.split('|');if(en&&es)SENT.push({en:en.trim(),es:es.trim(),lvl:l})}
 const GRAM=window.ECHO_GRAMMAR.map(u=>({...u,items:u.it.map(s=>{const[q,a,w]=s.split('|');return{q,a,w:w.split(',')}})}));
 const PAIRS=window.ECHO_PAIRS;
+const READ=window.ECHO_READ;
+// camino: cada nivel mezcla temas de vocabulario y de gramática en el orden de los libros, con lecturas en medio y al final
+const PATH=[];
+for(const l of LV){
+  const v=VT.filter(x=>x.lvl===l),g=GRAM.filter(x=>x.lvl===l),r=READ.filter(x=>x.lvl===l);let vi=0,gi=0;const seq=[];
+  while(vi<v.length||gi<g.length){if(gi<g.length&&(vi>=v.length||(gi+1)/(g.length+1)<=vi/Math.max(1,v.length)))seq.push({id:'u:g:'+g[gi].id,lvl:l,k:'g',ref:g[gi],t:g[gi++].t});else seq.push({id:'u:v:'+v[vi].n,lvl:l,k:'v',ref:v[vi],t:v[vi++].t})}
+  const pos=r.map((_,i)=>Math.round((i+1)*seq.length/r.length));
+  for(let i=r.length-1;i>=0;i--)seq.splice(pos[i],0,{id:'u:r:'+r[i].id,lvl:l,k:'r',ref:r[i],t:'Reading: '+r[i].t});
+  PATH.push(...seq);
+}
 
 // ---------- estado (se sincroniza) ----------
 const LS='echo.state.v1',LSC='echo.cfg.v1',LSCHAT='echo.chat.v1';
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const blank=()=>({v:1,days:{},srs:{},custom:{},gram:{},lis:{lvl:1,h:[],t:0},spk:{lvl:1,h:[],t:0},set:{level:'A2',goal:30,voice:'',rate:1,key:'',model:'',t:0}});
+const blank=()=>({v:1,days:{},srs:{},custom:{},gram:{},units:{},err:{},daily:{},placed:0,lis:{lvl:1,h:[],t:0},spk:{lvl:1,h:[],t:0},set:{level:'A2',goal:30,voice:'',rate:1,key:'',model:'',pace:'normal',t:0}});
 let st=Object.assign(blank(),lsGet(LS,{}));
 st.set=Object.assign(blank().set,st.set);
 const allCards=()=>BASE.concat(Object.values(st.custom).filter(c=>!c.del));
@@ -39,7 +49,8 @@ function merge(a,b){ // combina dos estados sin perder progreso
   const o=blank();
   const days=new Set([...Object.keys(a.days||{}),...Object.keys(b.days||{})]);
   for(const d of days)o.days[d]=Math.max(a.days?.[d]||0,b.days?.[d]||0);
-  for(const k of ['srs','custom','gram']){const A=a[k]||{},B=b[k]||{};for(const id of new Set([...Object.keys(A),...Object.keys(B)])){const x=A[id],y=B[id];o[k][id]=!x?y:!y?x:((y.t||0)>(x.t||0)?y:x)}}
+  o.placed=Math.max(a.placed||0,b.placed||0);
+  for(const k of ['srs','custom','gram','units','err','daily']){const A=a[k]||{},B=b[k]||{};for(const id of new Set([...Object.keys(A),...Object.keys(B)])){const x=A[id],y=B[id];o[k][id]=!x?y:!y?x:((y.t||0)>(x.t||0)?y:x)}}
   for(const k of ['lis','spk','set']){const x=a[k]||{},y=b[k]||{};o[k]=Object.assign({},blank()[k],(y.t||0)>(x.t||0)?y:x)}
   return o;
 }
@@ -52,7 +63,6 @@ setInterval(()=>{
   const d=today();st.days[d]=Math.round(((st.days[d]||0)+5/60)*100)/100;save();
   const m=$('#exMin');if(m)m.textContent=Math.floor(st.days[d])+' min';
 },5000);
-function streak(){let n=0,d=today();if((st.days[d]||0)<5)d=addDays(d,-1);while((st.days[d]||0)>=5){n++;d=addDays(d,-1)}return n}
 
 // ---------- voz: escuchar (TTS) ----------
 let voices=[];
@@ -143,7 +153,8 @@ const learned=()=>Object.entries(st.srs).filter(([id,s])=>s.b>=3&&cardById(id)).
 const dueCards=()=>Object.entries(st.srs).filter(([id,s])=>s.d<=today()&&!s.k&&cardById(id)).sort((a,b)=>a[1].d.localeCompare(b[1].d)).map(([id])=>cardById(id));
 function grade(card,ok){
   const s=st.srs[card.id]||{b:0,d:today()};
-  s.b=ok?Math.min(8,s.b+1):Math.max(0,s.b-2);
+  s.c=ok?(s.c||0)+1:0;
+  s.b=ok?Math.min(8,s.b+(s.c>=3?2:1)):Math.max(0,s.b-2);
   s.d=ok?addDays(today(),INT[s.b]):today();s.t=Date.now();delete s.k;
   st.srs[card.id]=s;save();
 }
@@ -243,7 +254,7 @@ async function renderItem(){
     <div class="foot"><button class="btn alt grow" id="known">Ya me la sé</button><button class="btn grow" id="learn">Aprender</button></div>`;
     bindAudio(c.en);say(c.en);
     $('#known').onclick=()=>{st.srs[c.id]={b:6,d:addDays(today(),30),t:Date.now(),k:0};save();next()};
-    $('#learn').onclick=()=>{st.srs[c.id]={b:0,d:today(),t:Date.now()};save();Q.splice(qi+1+Math.min(3,Q.length-qi-1),0,reviewItem(c));next()};
+    $('#learn').onclick=()=>{st.srs[c.id]={b:0,d:today(),t:Date.now()};save();if(!it.noRequeue)Q.splice(qi+1+Math.min(3,Q.length-qi-1),0,reviewItem(c));next()};
     return;
   }
   if(it.k==='gintro'){
@@ -280,15 +291,19 @@ async function renderItem(){
   if(it.k==='pair')return renderPair(it,head);
   if(it.k==='aiq')return renderAIQ(it,head);
   if(it.k==='ailisten')return renderAIListen(it,head);
+  if(it.k==='read')return renderRead(it,head);
 }
 function audioRow(t){return`<div class="row" style="justify-content:center;gap:14px"><button class="speak" id="play">🔊</button><button class="speak slow" id="playSlow">🐢</button></div>`}
 function bindAudio(t,rate=1){const p=$('#play'),s=$('#playSlow');if(p)p.onclick=()=>say(t,rate);if(s)s.onclick=()=>say(t,.65)}
 function result(ok,html='',raw=false){
   answered=true;const it=curItem;
-  if(it.card)grade(it.card,ok);
+  if(it.card&&!it.exam)grade(it.card,ok);
   if(it.lad)ladder(it.lad,ok);
   if(it.unit){const g=st.gram[it.unit]||{ok:0,tot:0};g.ok+=ok?1:0;g.tot+=1;g.t=Date.now();st.gram[it.unit]=g;save()}
-  if(it.card&&!ok)Q.splice(Math.min(Q.length,qi+4),0,reviewItem(it.card));
+  if(it.card&&!ok&&!it.exam)Q.splice(Math.min(Q.length,qi+4),0,reviewItem(it.card));
+  if(it.tally&&sessionInfo){const k=it.uid||'_';const T=sessionInfo.tal=sessionInfo.tal||{};T[k]=T[k]||{ok:0,tot:0};T[k].ok+=ok?1:0;T[k].tot++}
+  if(!sessionInfo?.noErr)noteErr(it,ok);
+  if(it.lad==='spk'||it.k==='say')bump('s');else if(it.lad==='lis'||it.k==='dict'||it.k==='gaps')bump('l');if(it.card)bump('rev');
   const extra=it.after&&!raw?`<p style="margin-top:6px">${wordHTML(it.after)} <button class="btn ghost" data-say="${esc(it.after)}">🔊</button></p>`:'';
   const fb=$('#fb');
   fb.innerHTML=`<div class="fb ${ok?'ok':'bad'}"><b class="t">${ok?pick(['¡Bien!','¡Perfecto!','¡Eso es!','Great job!','Nice!']):'Casi…'}</b>${raw?html:esc(html)}${extra}</div><div class="foot"><button class="btn big ${ok?'ok':''}" id="nx">Seguir</button></div>`;
@@ -396,45 +411,193 @@ async function renderAIListen(it,head){
 function finish(){
   practicing=false;const m=Math.floor(st.days[today()]||0);
   const info=sessionInfo||{};
-  $('#exBody').innerHTML=`<div style="text-align:center;padding-top:30px"><div style="font-size:64px">🎉</div><h2>${esc(info.doneTitle||'¡Hecho!')}</h2><p class="soft" style="margin:8px 0 20px">Hoy llevas ${m} min de ${st.set.goal}. Racha: ${streak()} días.</p></div>
-  <div class="col"><button class="btn big" id="more">Seguir practicando</button><button class="btn big alt" id="toSam">Charlar con Sam</button><button class="btn ghost" id="home">Volver al inicio</button></div>`;
+  const msgs=info.onFinish&&!info.finished?(info.finished=1,info.onFinish(info)||[]):[];
+  $('#exBody').innerHTML=`<div style="text-align:center;padding-top:30px"><div style="font-size:64px">🎉</div><h2>${esc(info.doneTitle||'¡Hecho!')}</h2>${msgs.map(x=>`<p style="margin-top:8px">${x}</p>`).join('')}<p class="soft" style="margin:8px 0 20px">Hoy llevas ${m} min de ${st.set.goal}. Racha: ${streak()} días.</p></div>
+  <div class="col">${curUnit()?`<button class="btn big" id="nextU">Siguiente unidad: ${esc(curUnit().t)}</button>`:''}<button class="btn big alt" id="more">Seguir practicando</button><button class="btn big alt" id="toSam">Charlar con Sam</button><button class="btn ghost" id="home">Volver al inicio</button></div>`;
   $('#exBar').style.width='100%';
   $('#more').onclick=()=>startQueue(extraRound(),{doneTitle:'¡Otra ronda hecha!'});
+  if($('#nextU'))$('#nextU').onclick=()=>runUnit(curUnit(),false);
   $('#toSam').onclick=()=>showView('sam');
   $('#home').onclick=()=>showView('home');
 }
+
+// ---------- camino de unidades (orden de English Path) ----------
+const unitDone=u=>!!st.units[u.id]?.d;
+const curUnit=()=>PATH.find(u=>!unitDone(u));
+const UICON={v:'📗',g:'📘',r:'📖'};
+function quizItem(c,blk,hard){
+  const r=Math.random();
+  if(!hard&&r<.4)return{k:'mc',blk,audio:c.en,prompt:'¿Qué significa lo que oyes?',opts:shuffle([c.es,...distract(c,'es')]),ans:c.es,card:c,after:c.ex,tally:1};
+  if(!hard||r<.5)return{k:'mc',blk,show:c.es,prompt:'¿Cómo se dice en inglés?',opts:shuffle([c.en,...distract(c,'en')]),ans:c.en,card:c,after:c.ex,tally:1};
+  return{k:'type',blk,show:c.es,prompt:'Escríbelo en inglés',ans:c.en,card:c,after:c.ex,tally:1};
+}
+function unitLesson(u){
+  const it=[];const tag=x=>Object.assign(x,{uid:u.id});
+  if(u.k==='v'){
+    const cs=u.ref.cards,nw=cs.filter(c=>!st.srs[c.id]);
+    for(let i=0;i<nw.length;i+=4){const g=nw.slice(i,i+4);g.forEach(c=>it.push({k:'intro',blk:u.t,card:c,noRequeue:1}));shuffle(g).forEach(c=>it.push(quizItem(c,u.t)))}
+    shuffle(cs).slice(0,nw.length?6:10).forEach(c=>it.push(quizItem(c,u.t,true)));
+    const exs=shuffle(cs.filter(c=>c.ex));
+    exs.slice(0,2).forEach(c=>it.push({k:'dict',blk:u.t+' · escucha',audio:c.ex,ans:c.ex,es:'',rate:1,tally:1}));
+    exs.slice(2,4).forEach(c=>it.push({k:'say',blk:u.t+' · habla',target:c.ex,tally:1}));
+  }else if(u.k==='g'){
+    const g=u.ref;it.push(...gramItems(g).map((x,i)=>i?{...x,tally:1}:x));
+    shuffle(g.items).slice(0,2).forEach(x=>it.push({k:'say',blk:g.t+' · habla',target:x.q.replace('___',x.a),tally:1}));
+  }else it.push({k:'read',blk:'Reading',r:u.ref,tally:1});
+  return it.map(tag);
+}
+function unitExam(u){
+  const tag=x=>Object.assign(x,{uid:u.id,exam:1,tally:1});
+  if(u.k==='v')return shuffle(u.ref.cards).slice(0,10).map((c,i)=>tag(i%2?{k:'mc',blk:'Examen · '+u.t,show:c.es,prompt:'¿Cómo se dice en inglés?',opts:shuffle([c.en,...distract(c,'en')]),ans:c.en}:{k:'mc',blk:'Examen · '+u.t,audio:c.en,show:c.en,prompt:'¿Qué significa?',opts:shuffle([c.es,...distract(c,'es')]),ans:c.es}));
+  if(u.k==='g')return gramItems(u.ref).slice(1).map(x=>tag({...x,blk:'Examen · '+u.ref.t,unit:null}));
+  return unitLesson(u).map(tag);
+}
+function evalUnits(info){
+  const msgs=[];
+  for(const uid of info.units||[]){
+    const u=PATH.find(x=>x.id===uid);const t=info.tal?.[uid];if(!u||!t||!t.tot)continue;
+    const sc=t.ok/t.tot,need=info.exam?.8:.6;
+    if(sc>=need){
+      const was=unitDone(u);st.units[uid]={d:1,s:Math.round(sc*100),t:Date.now()};
+      if(info.exam&&u.k==='v')u.ref.cards.forEach(c=>{if((st.srs[c.id]?.b||0)<5)st.srs[c.id]={b:5,d:addDays(today(),21),t:Date.now()}});
+      if(!was)bump('u');msgs.push(`✅ ${esc(u.t)}: superada (${Math.round(sc*100)} %)`);
+    }else msgs.push(`🔁 ${esc(u.t)}: ${Math.round(sc*100)} %. Necesitas ${need*100} % para superarla.`);
+  }
+  save();return msgs;
+}
+function runUnit(u,exam){startQueue(exam?unitExam(u):unitLesson(u),{units:[u.id],exam,doneTitle:exam?'Examen terminado':'Lección terminada',onFinish:evalUnits})}
+
+// ---------- prueba de nivel ----------
+const PL=['A1','A2','B1','B2','C1'];
+const DK='— No lo sé —';
+function placeBlock(l){
+  const cs=shuffle(BASE.filter(c=>c.lvl===l)).slice(0,4);
+  const it=cs.map((c,i)=>i%2?{k:'mc',show:c.es,prompt:'¿Cómo se dice en inglés?',opts:[...shuffle([c.en,...distract(c,'en')]),DK],ans:c.en}:{k:'mc',show:c.en,audio:c.en,prompt:'¿Qué significa?',opts:[...shuffle([c.es,...distract(c,'es')]),DK],ans:c.es});
+  shuffle(GRAM.filter(g=>g.lvl===l)).slice(0,3).forEach(g=>{const x=pick(g.items);it.push({k:'mc',gq:x.q,prompt:'Completa la frase',opts:[...shuffle([x.a,...x.w]),DK],ans:x.a})});
+  const ss=SENT.filter(x=>x.lvl===l);const s=pick(ss);it.push({k:'mc',audio:s.en,prompt:'Escucha: ¿qué ha dicho?',opts:[...shuffle([s.es,...shuffle(ss.filter(x=>x!==s)).slice(0,3).map(x=>x.es)]),DK],ans:s.es});
+  return shuffle(it).map(x=>({...x,blk:'Prueba de nivel · '+l,exam:1,tally:1}));
+}
+function placement(){
+  let li=0;
+  const info={tal:{},noErr:1,doneTitle:'Prueba de nivel terminada'};
+  info.onDone=async()=>{
+    const t=info.tal._||{ok:0,tot:1};
+    if(t.ok/t.tot>=.75&&li<PL.length-1){li++;info.tal={};onDone=info.onDone;toast('¡'+PL[li-1]+' superado! Vamos con '+PL[li]);return placeBlock(PL[li])}
+    if(t.ok/t.tot>=.75)li=PL.length;
+    return null;
+  };
+  info.onFinish=()=>{
+    const passed=PL.slice(0,li);let n=0;
+    for(const u of PATH)if(passed.includes(u.lvl)&&!unitDone(u)){st.units[u.id]={d:1,s:0,p:1,t:Date.now()};n++}
+    const lvl=li>=PL.length?'C1':PL[li];
+    st.set.level=lvl;st.set.t=Date.now();st.placed=Date.now();
+    const L=Math.min(6,lvIdx(lvl)+1);if(st.lis.lvl<L){st.lis.lvl=L;st.lis.h=[];st.lis.t=Date.now()}if(st.spk.lvl<L){st.spk.lvl=L;st.spk.h=[];st.spk.t=Date.now()}
+    save();
+    return[`Tu nivel de partida: <b>${lvl}</b>.`,n?`He marcado ${n} unidades como superadas para que no pierdas tiempo.`:'Empiezas desde el principio del camino.','Si una unidad saltada se te queda floja, puedes hacerla igualmente.'];
+  };
+  startQueue(placeBlock(PL[0]),info);
+}
+
+// ---------- mis errores ----------
+function noteErr(it,ok){
+  let key=null,data=null;
+  if(it.card){key='c:'+it.card.id;data={k:'c',id:it.card.id}}
+  else if(it.gq&&it.ans){key='g:'+slug(it.gq).slice(0,60);data={k:'g',q:it.gq,a:it.ans,w:it.opts.filter(o=>o!==it.ans&&o!==DK),t:it.blk}}
+  if(!key)return;
+  const e=st.err[key];
+  if(!ok)st.err[key]={...data,n:Math.min(3,(e?.n||0)+1),t:Date.now()};
+  else if(e&&e.n>0&&it.fromErr)st.err[key]={...e,n:e.n-1,t:Date.now()};
+}
+const errList=()=>Object.values(st.err).filter(e=>e.n>0&&(e.k!=='c'||cardById(e.id)));
+function errSession(){
+  const it=shuffle(errList()).slice(0,20).map(e=>e.k==='c'?{...reviewItem(cardById(e.id)),blk:'Mis errores',fromErr:1}:{k:'mc',blk:'Mis errores',gq:e.q,prompt:'Completa la frase',opts:shuffle([e.a,...e.w]),ans:e.a,fromErr:1,after:e.q.replace('___',e.a)});
+  if(!it.length)return toast('¡No tienes errores pendientes!');
+  startQueue(it,{doneTitle:'Errores repasados'});
+}
+
+// ---------- reading ----------
+function renderRead(it,head){
+  const r=it.r;const B=$('#exBody');
+  const qs=r.q.map(([q,o,a])=>{const ord=shuffle(o.map((_,i)=>i));return{q,o:ord.map(i=>o[i]),a:ord.indexOf(a)}});
+  let k=0,good=0;
+  B.innerHTML=`${head}<h2 style="margin:4px 0 10px">${esc(r.t)} <span class="lvl">${r.lvl}</span></h2><div class="card" style="font-size:18px;line-height:1.7">${wordHTML(r.x)}</div>
+  <p class="small soft" style="margin:8px 0">Toca una palabra para oírla. Puedes escuchar el texto entero:</p><div class="row"><button class="btn alt" id="rplay">🔊 Escuchar</button><button class="btn alt" id="rslow">🐢 Despacio</button>${st.set.key?'<button class="btn ghost" id="rtr">Traducir</button>':''}</div><p class="small soft hide" id="rtrt" style="margin-top:8px"></p><div id="rq" style="margin-top:16px"></div>`;
+  $('#rplay').onclick=()=>say(r.x);$('#rslow').onclick=()=>say(r.x,.75);
+  if($('#rtr'))$('#rtr').onclick=async()=>{const p=$('#rtrt');p.classList.remove('hide');p.textContent='Traduciendo…';try{p.textContent=await gem({json:false,temp:.2,contents:[{role:'user',parts:[{text:'Traduce al español de España, natural, sin comentarios:\n\n'+r.x}]}]})}catch(e){p.textContent=gemErr(e)}};
+  const show=()=>{const q=qs[k];
+    $('#rq').innerHTML=`<p class="sub">Pregunta ${k+1} de ${qs.length}</p><p class="q" style="font-size:20px">${esc(q.q)}</p><div class="opts">${q.o.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div><div id="fb2"></div><div id="fb"></div>`;
+    $$('#rq .opt').forEach(b=>b.onclick=()=>{if(b.dataset.x)return;$$('#rq .opt').forEach(x=>x.dataset.x=1);const ok=+b.dataset.i===q.a;if(ok)good++;b.classList.add(ok?'right':'wrong');$$('#rq .opt')[q.a].classList.add('right');
+      if(++k<qs.length){$('#fb2').innerHTML='<div class="foot"><button class="btn big" id="n2">Siguiente pregunta</button></div>';$('#n2').onclick=show}
+      else{bump('r');result(good>=qs.length-1,`<p>${good} de ${qs.length} bien.</p>`,true)}});
+  };
+  show();
+}
+async function aiReading(){
+  if(!st.set.key)return toast('Para lecturas con IA necesitas tu clave de Gemini (Progreso).');
+  toast('Creando una lectura…',4000);
+  try{const j=await gem({contents:[{role:'user',parts:[{text:`Write an original reading text in American English for a Spanish learner at level ${LEVEL_DESC[st.set.level]}. Topic: ${pick(['entrepreneurship','social media marketing','real estate','travel','university life','health and habits','technology','culture in the US','a short story','work and careers','the environment','a famous brand'])}. Length: ${{A1:'80',A2:'120',B1:'180',B2:'230',C1:'280',C2:'300'}[st.set.level]} words. Then 4 multiple-choice comprehension questions in English (one about vocabulary in context). JSON {"title":"","text":"","q":[{"q":"","o":["","","",""],"a":0}]}`}]}]});
+    const r={id:'ai',lvl:st.set.level,t:j.title||'Reading',x:j.text,q:(j.q||[]).map(x=>[x.q,x.o,x.a])};
+    startQueue([{k:'read',blk:'Reading con IA',r,tally:1}],{doneTitle:'Lectura hecha'});
+  }catch(e){toast(gemErr(e),4000)}
+}
+
+// ---------- misiones, semana y salvarracha ----------
+function bump(k,n=1){const d=today();const x=st.daily[d]=st.daily[d]||{};x[k]=(x[k]||0)+n;x.t=Date.now();save()}
+const MISS=[{k:'s',n:6,t:'Di 6 frases en voz alta'},{k:'l',n:8,t:'Haz 8 ejercicios de listening'},{k:'r',n:1,t:'Haz una lectura'},{k:'rev',n:15,t:'Repasa 15 palabras'},{k:'sam',n:6,t:'Manda 6 mensajes a Sam',key:1}];
+function missions(){
+  const d=today();const h=[...d].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);
+  const pool=MISS.filter(m=>!m.key||st.set.key);const a=pool[h%pool.length],b=pool[(h+1+((h>>3)%(pool.length-1)))%pool.length];
+  const list=[{k:'u',n:1,t:'Supera 1 unidad del camino'},a,b===a?pool[(pool.indexOf(a)+1)%pool.length]:b];
+  const x=st.daily[d]||{};return list.map(m=>({...m,v:Math.min(m.n,x[m.k]||0)}));
+}
+const monday=d=>{const[y,m,dd]=d.split('-').map(Number);const x=new Date(y,m-1,dd);const w=(x.getDay()+6)%7;return addDays(d,-w)};
+function streak(){
+  let n=0,d=today();const used=new Set();
+  if((st.days[d]||0)<5)d=addDays(d,-1);
+  for(let i=0;i<1000;i++){
+    if((st.days[d]||0)>=5){n++;d=addDays(d,-1);continue}
+    const prev=addDays(d,-1),w=monday(d);
+    if(n>0&&!used.has(w)&&(st.days[prev]||0)>=5){used.add(w);d=prev;continue}
+    break;
+  }
+  return n;
+}
+function freezeUsedThisWeek(){const m=monday(today());for(let d=m;d<today();d=addDays(d,1)){if((st.days[d]||0)<5&&(st.days[addDays(d,-1)]||0)>=5&&(st.days[addDays(d,1)]||0)>=5)return true}return false}
+function weekMin(){const m=monday(today());let s=0;for(let i=0;i<7;i++)s+=st.days[addDays(m,i)]||0;return s}
 
 // ---------- sesiones ----------
 function extraRound(){
   const it=[];const due=dueCards().slice(0,6).map(reviewItem);it.push(...due);
   for(let i=0;i<5;i++)it.push(listenItem());
-  newCards(3).forEach(c=>it.push({k:'intro',blk:'Palabras nuevas',card:c}));
   for(let i=0;i<4;i++)it.push(speakItem());
   if(Math.random()<.5)it.push({k:'pair',blk:'Pronunciación',p:pick(PAIRS)});
-  if(st.set.key&&st.lis.lvl>=5)it.push({k:'ailisten',blk:'Escuchar · audio largo'});
+  if(st.set.key&&st.lis.lvl>=4)it.push({k:'ailisten',blk:'Escuchar · audio largo'});
   return it;
 }
+const PACE={normal:{u:1,rev:14,lis:6,spk:5},rapido:{u:2,rev:10,lis:5,spk:4},intensivo:{u:3,rev:10,lis:4,spk:3}};
 function dailySession(){
-  const it=[];
-  const due=dueCards();
-  it.push(...shuffle(due.slice(0,14)).map(reviewItem));
-  newCards(due.length>20?4:7).forEach(c=>it.push({k:'intro',blk:'Palabras nuevas',card:c}));
-  const u=nextGram();if(u)it.push(...gramItems(u).slice(0,6));
-  const lis=[];for(let i=0;i<8;i++)lis.push(listenItem());
-  if(st.set.key&&st.lis.lvl>=4)lis.splice(4,0,{k:'ailisten',blk:'Escuchar · audio largo'});
+  const P=PACE[st.set.pace]||PACE.normal;const it=[];
+  it.push(...shuffle(dueCards().slice(0,P.rev)).map(reviewItem));
+  const us=PATH.filter(u=>!unitDone(u)).slice(0,P.u);
+  us.forEach(u=>it.push(...unitLesson(u)));
+  const lis=[];for(let i=0;i<P.lis;i++)lis.push(listenItem());
+  if(st.set.key&&st.lis.lvl>=4)lis.splice(2,0,{k:'ailisten',blk:'Escuchar · audio largo'});
   it.push(...lis);
-  const spk=[];for(let i=0;i<6;i++)spk.push(speakItem());
-  spk.splice(2,0,{k:'pair',blk:'Pronunciación',p:pick(PAIRS)});
+  const spk=[];for(let i=0;i<P.spk;i++)spk.push(speakItem());
+  spk.splice(1,0,{k:'pair',blk:'Pronunciación',p:pick(PAIRS)});
   it.push(...spk);
-  return it;
+  return{it,units:us.map(u=>u.id)};
 }
 function quick(kind){
   if(kind==='sam')return showView('sam');
   if(kind==='review'){const d=dueCards();if(!d.length)return toast('No tienes nada pendiente de repasar. ¡Bien!');return startQueue(shuffle(d.slice(0,20)).map(reviewItem),{doneTitle:'Repaso hecho'})}
-  if(kind==='new'){const n=newCards(10);if(!n.length)return toast('¡Has visto todas! Crea más en Aprender con IA.');return startQueue(n.map(c=>({k:'intro',blk:'Palabras nuevas',card:c})),{doneTitle:'¡Palabras nuevas listas!'})}
-  if(kind==='listen'){const a=[];for(let i=0;i<10;i++)a.push(listenItem());if(st.set.key&&st.lis.lvl>=4)a.push({k:'ailisten',blk:'Escuchar · audio largo'});return startQueue(a,{doneTitle:'Listening hecho',onDone:null})}
+  if(kind==='new'){const u=curUnit();if(u)return runUnit(u,false);return toast('¡Has terminado el camino!')}
+  if(kind==='listen'){const a=[];for(let i=0;i<10;i++)a.push(listenItem());if(st.set.key&&st.lis.lvl>=4)a.push({k:'ailisten',blk:'Escuchar · audio largo'});return startQueue(a,{doneTitle:'Listening hecho'})}
   if(kind==='speak'){const a=[];for(let i=0;i<8;i++)a.push(speakItem());return startQueue(a,{doneTitle:'Speaking hecho'})}
   if(kind==='pairs'){return startQueue(shuffle(PAIRS).slice(0,8).map(p=>({k:'pair',blk:'Pronunciación',p})),{doneTitle:'Pronunciación hecha'})}
+  if(kind==='read'){const pool=READ.filter(r=>lvIdx(r.lvl)<=lvIdx(st.set.level)+1);const fresh=pool.filter(x=>!st.units['u:r:'+x.id]?.d);const r=pick(fresh.length?fresh:pool);if(st.set.key&&Math.random()<.5)return aiReading();return startQueue([{k:'read',blk:'Reading',r,tally:1}],{doneTitle:'Lectura hecha'})}
+  if(kind==='errors')return errSession();
+  if(kind==='place')return placement();
 }
 
 // ---------- vistas ----------
@@ -448,9 +611,9 @@ function showView(v){
   if(v==='home')renderHome();if(v==='learn')renderLearn();if(v==='prog')renderProg();if(v==='sam')renderSam();
 }
 $$('.tabs button').forEach(b=>b.onclick=()=>showView(b.dataset.tab));
-$$('[data-go]').forEach(b=>b.onclick=()=>quick(b.dataset.go));
-$('#exClose').onclick=()=>{practicing=false;showView('home')};
-$('#startBtn').onclick=()=>startQueue(dailySession(),{doneTitle:'¡Sesión de hoy completada!'});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();quick(b.dataset.go)}});
+$('#exClose').onclick=()=>{const info=sessionInfo;practicing=false;if(info?.units&&info.onFinish&&!info.finished){const m=info.onFinish(info);info.finished=1;if(m?.length)toast(m.join(' · ').replace(/<[^>]+>/g,''),4000)}showView('home')};
+$('#startBtn').onclick=()=>{const s=dailySession();startQueue(s.it,{units:s.units,doneTitle:'¡Sesión de hoy completada!',onFinish:evalUnits})};
 
 function renderHome(){
   const m=st.days[today()]||0,g=st.set.goal||30;
@@ -458,26 +621,35 @@ function renderHome(){
   $('#minToday').textContent=Math.floor(m);$('#minGoal').textContent='de '+g+' min';
   const s=streak();$('#streakTxt').textContent='🔥 '+s+(s===1?' día seguido':' días seguidos');
   $('#todayTxt').textContent=m>=g?'¡Meta de hoy cumplida! Lo que sigas es extra.':m>=5?'Llevas '+Math.floor(m)+' min. Te faltan '+Math.ceil(g-m)+'.':'Con 5 minutos ya mantienes la racha.';
+  $('#freezeTxt').textContent=freezeUsedThisWeek()?'🧊 Salvarracha de esta semana ya usado':'🧊 Salvarracha disponible: si un día no puedes, tu racha no se rompe (1 por semana)';
+  const wg=g*6,wm=weekMin();$('#weekBar').style.width=Math.min(100,wm/wg*100)+'%';$('#weekTxt').textContent=`Semana: ${Math.round(wm)} de ${wg} min`;
   $('#stWords').textContent=learned();$('#stLis').textContent=st.lis.lvl;$('#stSpk').textContent=st.spk.lvl;
   const d=dueCards().length;$('#tDue').textContent=d+(d===1?' pendiente':' pendientes');
   $('#tLis').textContent='Nivel '+st.lis.lvl+': '+LIS_NAMES[st.lis.lvl];$('#tSpk').textContent='Nivel '+st.spk.lvl+': '+SPK_NAMES[st.spk.lvl];
-  $('#startInfo').textContent='Unos '+g+' min: repaso, palabras nuevas, gramática, listening y speaking. Puedes parar cuando quieras.';
+  const ne=errList().length;$('#tErr').textContent=ne?ne+' para repasar':'Ninguno ahora mismo';
+  const u=curUnit();const P=PACE[st.set.pace]||PACE.normal;
+  $('#startInfo').innerHTML=u?`Siguiente: ${UICON[u.k]} <b>${esc(u.t)}</b> <span class="lvl">${u.lvl}</span>${P.u>1?' y '+(P.u-1)+' más':''}, más repaso, listening y speaking.`:'¡Camino terminado! Sesión de repaso, listening y speaking.';
+  $('#missions').innerHTML=missions().map(x=>`<div class="row" style="margin:6px 0"><span style="font-size:20px">${x.v>=x.n?'✅':'⬜️'}</span><span class="grow">${esc(x.t)}</span><span class="small soft">${x.v}/${x.n}</span></div>`).join('');
+  $('#placeCard').classList.toggle('hide',!!st.placed);
   const h=new Date().getHours();$('#hello').textContent=(h<13?'Good morning':h<20?'Good afternoon':'Good evening')+', Paula 👋';
 }
-let learnLvl='A1';
+let learnLvl=null,openU=null;
 function renderLearn(){
-  $('#lvlChips').innerHTML=LV.map(l=>`<button class="chip ${l===learnLvl?'on':''}" data-l="${l}">${l}</button>`).join('');
-  $$('#lvlChips .chip').forEach(b=>b.onclick=()=>{learnLvl=b.dataset.l;renderLearn()});
-  const cards=allCards().filter(c=>c.lvl===learnLvl);const topics=[...new Set(cards.map(c=>c.topic))];
-  $('#topicList').innerHTML=topics.map(t=>{const cs=cards.filter(c=>c.topic===t);const seen=cs.filter(c=>st.srs[c.id]).length;const lr=cs.filter(c=>(st.srs[c.id]?.b||0)>=3).length;return`<button class="li" data-t="${esc(t)}"><span class="dot ${seen===cs.length?'done':seen?'part':''}"></span><b>${esc(t)}</b><span class="small soft">${lr}/${cs.length}</span></button>`}).join('');
-  $$('#topicList .li').forEach(b=>b.onclick=()=>{const t=b.dataset.t;const n=newCards(12,{lvl:learnLvl,topic:t});const rev=allCards().filter(c=>c.lvl===learnLvl&&c.topic===t&&st.srs[c.id]&&!st.srs[c.id].k);
-    if(!n.length&&!rev.length)return toast('Te las sabes todas');
-    startQueue([...n.map(c=>({k:'intro',blk:t,card:c})),...shuffle(rev).slice(0,10).map(reviewItem)],{doneTitle:'Tema practicado'})});
-  $('#gramList').innerHTML=GRAM.map(u=>{const g=gramState(u);return`<button class="li" data-u="${u.id}"><span class="dot ${gramDone(u)?'done':g.tot?'part':''}"></span><b>${esc(u.t)}</b><span class="lvl">${u.lvl}</span></button>`}).join('');
-  $$('#gramList .li').forEach(b=>b.onclick=()=>{const u=GRAM.find(x=>x.id===b.dataset.u);startQueue(gramItems(u),{doneTitle:'Gramática practicada',onDone:st.set.key?async()=>{
-    try{toast('Creando más ejercicios…');const j=await gem({contents:[{role:'user',parts:[{text:`Create 8 NEW fill-in-the-blank multiple-choice exercises about this English grammar point: "${u.t}" (${u.ex}). Level ${u.lvl}. Use everyday, business and social media contexts. Each sentence has exactly one blank written as ___. JSON array: [{"q":"sentence with ___","a":"correct","w":["wrong1","wrong2"]}]`}]}]});
-      const ex=j.filter(x=>x.q&&x.q.includes('___')&&x.a&&Array.isArray(x.w));return gramItems(u,ex).slice(1)}catch(e){toast(gemErr(e));return null}}:null})});
+  if(!learnLvl)learnLvl=curUnit()?.lvl||'A1';
+  const u=curUnit();
+  $('#nextUnit').innerHTML=u?`<p class="small soft">Siguiente unidad</p><h3 style="margin:4px 0 12px">${UICON[u.k]} ${esc(u.t)} <span class="lvl">${u.lvl}</span></h3><div class="row"><button class="btn grow" data-run="${u.id}">Empezar lección</button><button class="btn alt" data-exam="${u.id}">Examen para saltarla</button></div>`:'<h3>🎉 ¡Has terminado todo el camino!</h3>';
+  $('#lvlChips').innerHTML=LV.map(l=>{const us=PATH.filter(x=>x.lvl===l);const dn=us.filter(unitDone).length;return`<button class="chip ${l===learnLvl?'on':''}" data-l="${l}">${l} <span class="small" style="opacity:.7">${dn}/${us.length}</span></button>`}).join('');
+  $$('#lvlChips .chip').forEach(b=>b.onclick=()=>{learnLvl=b.dataset.l;openU=null;renderLearn()});
+  const us=PATH.filter(x=>x.lvl===learnLvl);
+  $('#unitList').innerHTML=us.map(x=>{const dn=unitDone(x),cur=u&&x.id===u.id;return`<div><button class="li" data-u="${x.id}" style="${cur?'outline:2px solid var(--acc)':''}"><span class="dot ${dn?'done':cur?'part':''}"></span><span>${UICON[x.k]}</span><b>${esc(x.t)}</b><span class="small soft">${dn?(st.units[x.id].p?'saltada':st.units[x.id].s+' %'):cur?'ahora':''}</span></button>${openU===x.id?`<div class="row" style="padding:8px 4px 4px"><button class="btn grow" data-run="${x.id}">${dn?'Repasar':'Lección'}</button>${dn?'':`<button class="btn alt grow" data-exam="${x.id}">Examen para saltar</button>`}</div>`:''}</div>`}).join('');
+  $$('#unitList .li').forEach(b=>b.onclick=()=>{openU=openU===b.dataset.u?null:b.dataset.u;renderLearn()});
+  $$('#v-learn [data-run]').forEach(b=>b.onclick=()=>runUnit(PATH.find(x=>x.id===b.dataset.run),false));
+  $$('#v-learn [data-exam]').forEach(b=>b.onclick=()=>runUnit(PATH.find(x=>x.id===b.dataset.exam),true));
+  const ne=errList().length;$('#errBtn').textContent=ne?`Repasar mis errores (${ne})`:'No tienes errores pendientes';$('#errBtn').disabled=!ne;
+  $('#readList').innerHTML=READ.map(r=>`<button class="li" data-read="${r.id}"><span class="dot ${st.units['u:r:'+r.id]?.d?'done':''}"></span><span>📖</span><b>${esc(r.t)}</b><span class="lvl">${r.lvl}</span></button>`).join('');
+  $$('#readList .li').forEach(b=>b.onclick=()=>{const u=PATH.find(x=>x.id==='u:r:'+b.dataset.read);runUnit(u,false)});
 }
+$('#aiReadBtn').onclick=aiReading;
 $('#aiWordsBtn').onclick=async()=>{
   const t=$('#aiTopic').value.trim();if(!t)return toast('Escribe un tema');
   const b=$('#aiWordsBtn');b.disabled=true;b.textContent='…';
@@ -498,14 +670,15 @@ function renderProg(){
   $('#blabels').innerHTML=days.map(d=>`<span>${+d.slice(8)}</span>`).join('');
   const byL=LV.map(l=>{const cs=allCards().filter(c=>c.lvl===l);return`<div class="row" style="margin:4px 0"><span class="lvl">${l}</span><div class="bar"><div style="width:${cs.length?Math.round(cs.filter(c=>(st.srs[c.id]?.b||0)>=3).length/cs.length*100):0}%"></div></div><span class="small soft">${cs.filter(c=>(st.srs[c.id]?.b||0)>=3).length}/${cs.length}</span></div>`}).join('');
   const total=Object.values(st.days).reduce((a,b)=>a+b,0);
-  $('#lvlStats').innerHTML=`<h3>Vocabulario aprendido</h3>${byL}<p class="small soft" style="margin-top:10px">🎧 Listening nivel ${st.lis.lvl} (${LIS_NAMES[st.lis.lvl]}) · 🗣️ Speaking nivel ${st.spk.lvl} (${SPK_NAMES[st.spk.lvl]}) · ⏱️ ${Math.round(total)} min en total · 📘 ${GRAM.filter(gramDone).length}/${GRAM.length} temas de gramática</p>`;
-  $('#setLevel').value=st.set.level;$('#setGoal').value=st.set.goal;$('#setRate').value=st.set.rate;$('#rateTxt').textContent='×'+(+st.set.rate).toFixed(2);
+  $('#lvlStats').innerHTML=`<h3>Vocabulario aprendido</h3>${byL}<p class="small soft" style="margin-top:10px">🎧 Listening nivel ${st.lis.lvl} (${LIS_NAMES[st.lis.lvl]}) · 🗣️ Speaking nivel ${st.spk.lvl} (${SPK_NAMES[st.spk.lvl]}) · ⏱️ ${Math.round(total)} min en total · 📍 ${PATH.filter(unitDone).length}/${PATH.length} unidades del camino</p>`;
+  $('#setLevel').value=st.set.level;$('#setPace').value=st.set.pace||'normal';$('#setGoal').value=st.set.goal;$('#setRate').value=st.set.rate;$('#rateTxt').textContent='×'+(+st.set.rate).toFixed(2);
   loadVoices();
   $('#setKey').value=st.set.key?'••••••••••'+st.set.key.slice(-4):'';$('#keyTxt').textContent=st.set.key?'Clave guardada ✓ (se sincroniza con tu cuenta)':'Sin clave: todo funciona menos Sam y la IA.';
   renderLogin();
 }
 const setChanged=()=>{st.set.t=Date.now();save()};
 $('#setLevel').onchange=e=>{st.set.level=e.target.value;setChanged();toast('Nivel '+st.set.level)};
+$('#setPace').onchange=e=>{st.set.pace=e.target.value;setChanged();toast({normal:'Ritmo normal: 1 unidad por sesión',rapido:'Ritmo rápido: 2 unidades por sesión',intensivo:'Intensivo: 3 unidades por sesión'}[st.set.pace])};
 $('#setGoal').onchange=e=>{st.set.goal=Math.max(5,Math.min(180,+e.target.value||30));setChanged()};
 $('#setRate').oninput=e=>{st.set.rate=+e.target.value;$('#rateTxt').textContent='×'+st.set.rate.toFixed(2)};
 $('#setRate').onchange=()=>{setChanged();say('This is how I sound now.')};
@@ -559,6 +732,7 @@ async function samTurn(text){
     if(text&&Array.isArray(j.fix)&&j.fix.length)msgs[msgs.length-1].fix=j.fix.slice(0,2);
     const m={r:'sam',t:String(j.reply||'').trim()||'…',es:j.es||''};
     if(j.tip&&j.tip.en){m.tip=j.tip;const id='c:'+slug(j.tip.en);if(!cardById(id)){st.custom[id]={id,en:j.tip.en,es:j.tip.es||'',ex:j.tip.ex||'',lvl:st.set.level,topic:'de Sam',custom:1,t:Date.now()};save()}}
+    if(text)bump('sam');
     msgs.push(m);if(msgs.length>60)msgs.splice(0,msgs.length-60);
     lsSet(LSCHAT,chats);busy=false;renderSam();say(m.t);
   }catch(e){busy=false;if(!text)openFail=true;lsSet(LSCHAT,chats);renderSam();toast(gemErr(e),4000)}
@@ -630,5 +804,5 @@ addEventListener('online',sync);
 // ---------- arranque ----------
 renderHome();sync();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__echo={st:()=>st,align,words,merge,dailySession,listenItem,speakItem};
+window.__echo={cur:()=>curItem,PATH,st:()=>st,align,words,merge,dailySession,listenItem,speakItem};
 }
