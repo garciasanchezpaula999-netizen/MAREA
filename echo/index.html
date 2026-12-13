@@ -137,6 +137,15 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
 .toast.on{opacity:1}
 #v-ex .foot{bottom:calc(env(safe-area-inset-bottom) + 12px)}
 @media (max-width:400px){.ring{width:96px;height:96px}.ring div{width:76px;height:76px}.ring b{font-size:24px}h1{font-size:28px}.q{font-size:21px}.stat b{font-size:18px}}
+.tut{display:flex;flex-direction:column;min-height:calc(100dvh - 40px)}
+.tut .slide{flex:1}
+.tut .emo{font-size:56px;line-height:1;margin:18px 0 10px}
+.tut h2{font-size:26px;margin-bottom:10px}
+.tut ol,.tut ul{padding-left:20px;margin:8px 0}
+.tut li{margin:6px 0}
+.tdots{display:flex;gap:6px;justify-content:center;margin:16px 0 10px}
+.tdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tdots i.on{background:var(--acc);width:20px;border-radius:4px}
 .hide{display:none!important}
 </style>
 </head>
@@ -156,6 +165,16 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
       <select class="txt" id="hiLevel"><option value="A1">A1 · Empiezo de cero</option><option value="A2">A2 · Básico</option><option value="B1">B1 · Intermedio</option><option value="B2">B2 · Intermedio alto</option><option value="C1">C1 · Avanzado</option></select>
       <p class="small soft">Después podrás hacer la prueba de nivel para afinarlo.</p>
       <button class="btn big" id="hiGo">Empezar</button>
+    </div>
+  </section>
+
+  <!-- TUTORIAL -->
+  <section class="view" id="v-tut">
+    <div class="tut">
+      <div class="row"><span class="grow small soft" id="tutStep"></span><button class="btn ghost" id="tutSkip">Saltar</button></div>
+      <div class="slide" id="tutBody"></div>
+      <div class="tdots" id="tutDots"></div>
+      <div class="row"><button class="btn alt" id="tutPrev">Atrás</button><button class="btn grow" id="tutNext">Siguiente</button></div>
     </div>
   </section>
 
@@ -293,6 +312,7 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
       </div>
       <div id="loggedBox" class="row hide"><p class="grow small" id="lgWho"></p><button class="btn alt" id="lgOut">Salir</button></div>
     </div>
+    <button class="btn alt big" id="tutAgain" style="margin-top:12px;width:100%">📖 Ver el tutorial otra vez</button>
     <p class="small soft" style="margin-top:16px;text-align:center">Echo · 100% gratis</p>
   </section>
 </main>

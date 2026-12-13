@@ -827,12 +827,37 @@ function showWelcome(){
 $('#hiGo').onclick=()=>{
   const n=$('#hiName').value.trim();if(!n)return toast('Escribe tu nombre');
   st.set.name=n;st.set.about=$('#hiAbout').value.trim();st.set.level=$('#hiLevel').value;st.set.t=Date.now();save();
-  $('.tabs').classList.remove('hide');showView('home');
+  showTut('home');
 };
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const isMobile=/iphone|ipad|android/i.test(navigator.userAgent);
 function renderInstall(){const c=$('#installCard');if(!c)return;c.classList.toggle('hide',standalone||!isMobile||!!lsGet('echo.noinstall',0));const ios=/iphone|ipad/i.test(navigator.userAgent);$('#installTxt').innerHTML=ios?'Ábrela en <b>Safari</b>, pulsa <b>Compartir</b> (el cuadrado con la flecha) y luego <b>Añadir a pantalla de inicio</b>.':'Pulsa el menú <b>⋮</b> del navegador y luego <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.'}
 $('#installX').onclick=()=>{lsSet('echo.noinstall',1);renderInstall()};
+
+
+// ---------- tutorial ----------
+const TUT=[
+ ()=>`<div class="emo">👋</div><h2>Así funciona Echo</h2><p>Cada día entras en <b>Hoy</b> y pulsas <b>Empezar sesión de hoy</b>. Echo te prepara la sesión solo: repaso de lo que se te olvida, una unidad nueva, listening y speaking.</p><p style="margin-top:10px">La meta es 30 min al día, pero puedes cambiarla en <b>Progreso</b>. Si un día tienes prisa, haz 5 min: lo importante es no romper la racha 🔥.</p>`,
+ ()=>`<div class="emo">🗺️</div><h2>El camino</h2><p>En <b>Camino</b> están todas las unidades, de A1 a C2: vocabulario, gramática y lecturas.</p><ul><li>Cada unidad tiene una <b>lección</b> (apruebas con 60 %).</li><li>Si ya te la sabes, haz el <b>examen</b> y te la saltas (80 %).</li><li>¿Ya tienes nivel? Haz la <b>prueba de nivel</b> (unos 10 min) y empiezas donde te toca.</li></ul><p class="small soft">Si vas con ganas, en Progreso pon el ritmo en Rápido o Intensivo.</p>`,
+ ()=>`<div class="emo">🎧</div><h2>Escuchar y hablar</h2><ul><li><b>▶︎</b> para oír la frase y <b>🐢</b> para oírla despacio.</li><li><b>🎙️</b> para decirla en voz alta: Echo te marca en verde lo que ha entendido bien.</li><li>La primera vez el navegador te pedirá el <b>micrófono</b>: dale a Permitir.</li><li>En iPhone, si el micro no funciona, toca la caja de texto y usa el <b>micro del teclado</b>.</li></ul><p class="small soft">El listening y el speaking suben de nivel solos según aciertas.</p>`,
+ ()=>`<div class="emo">🤠</div><h2>Sam, tu amigo de Austin</h2><p>Con Sam hablas en inglés de lo que quieras: charla, reunión, pitch, viajes, debate o redes. Te corrige sin agobiar.</p><p style="margin-top:10px">Necesita una <b>clave gratis de Google Gemini</b> (sin tarjeta):</p><ol><li>Abre <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> con tu Gmail.</li><li>Pulsa <b>Create API key</b> y cópiala.</li><li>Pégala aquí:</li></ol><div class="row"><input class="txt grow" id="tutKey" type="password" placeholder="AIza..." autocomplete="off"><button class="btn" id="tutKeyGo">Guardar</button></div><p class="small soft" id="tutKeyTxt" style="margin-top:6px">${st.set.key?'✅ Ya tienes una clave guardada.':'Si ahora no puedes, hazlo luego en Progreso.'}</p><p class="small soft" style="margin-top:6px">No le cuentes a Sam cosas muy personales: en el plan gratis Google puede usar las conversaciones.</p>`,
+ ()=>`<div class="emo">☁️</div><h2>Guarda tu progreso</h2><p>Sin cuenta, tu progreso solo se guarda en este móvil. Con cuenta lo tienes también en el ordenador y no lo pierdes si cambias de móvil.</p><ol><li>Ve a <b>Progreso</b>, abajo del todo.</li><li>Escribe tu email y una contraseña.</li><li>Pulsa <b>Crear cuenta</b>. En el otro dispositivo, <b>Entrar</b>.</li></ol><p class="small soft">Es gratis y solo sirve para guardar tu progreso.</p>`,
+ ()=>{const ios=/iphone|ipad/i.test(navigator.userAgent);return `<div class="emo">📱</div><h2>Tenla como una app</h2><p>Añádela a tu pantalla de inicio y se abre a pantalla completa, como cualquier app:</p>${ios?'<ol><li>Ábrela en <b>Safari</b>.</li><li>Pulsa <b>Compartir</b> (el cuadrado con la flecha).</li><li>Pulsa <b>Añadir a pantalla de inicio</b>.</li></ol>':'<ol><li>Pulsa el menú <b>⋮</b> del navegador.</li><li>Pulsa <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</li></ol><p class="small soft">En iPhone: Safari → Compartir → Añadir a pantalla de inicio.</p>'}`},
+ ()=>`<div class="emo">🏆</div><h2>Para no dejarlo</h2><ul><li><b>Misiones</b> del día en Hoy: pequeños retos extra.</li><li><b>Salvarracha</b>: si un día fallas, tu racha se salva (1 por semana).</li><li><b>Mis errores</b> (en Camino): repasa justo lo que fallaste.</li><li>Las palabras vuelven cuando estás a punto de olvidarlas.</li></ul><p style="margin-top:12px"><b>¡Ya está! A por ello, ${NAME()} 💪</b></p>`
+];
+let tutI=0,tutBack='home';
+function showTut(from){tutBack=from||'home';tutI=0;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-tut'));$('.tabs').classList.add('hide');scrollTo(0,0);renderTut()}
+function renderTut(){
+  $('#tutBody').innerHTML=TUT[tutI]();$('#tutStep').textContent=(tutI+1)+' de '+TUT.length;
+  $('#tutDots').innerHTML=TUT.map((_,i)=>`<i class="${i===tutI?'on':''}"></i>`).join('');
+  $('#tutPrev').classList.toggle('hide',tutI===0);$('#tutNext').textContent=tutI===TUT.length-1?'¡Empezar!':'Siguiente';
+  const k=$('#tutKeyGo');if(k)k.onclick=async()=>{const v=$('#tutKey').value.trim();if(!v)return toast('Pega la clave primero');$('#setKey').value=v;await $('#saveKey').onclick();$('#tutKeyTxt').textContent=st.set.key===v?'✅ Clave guardada. Sam ya puede hablar contigo.':'No ha funcionado. Revisa que la copiaste entera.'};
+}
+function endTut(){lsSet('echo.tut',1);$('.tabs').classList.remove('hide');showView(tutBack)}
+$('#tutNext').onclick=()=>{if(tutI<TUT.length-1){tutI++;renderTut();scrollTo(0,0)}else endTut()};
+$('#tutPrev').onclick=()=>{if(tutI>0){tutI--;renderTut();scrollTo(0,0)}};
+$('#tutSkip').onclick=endTut;
+$('#tutAgain').onclick=()=>showTut('prog');
 
 // ---------- arranque ----------
 if(!st.set.name)showWelcome();else renderHome();renderInstall();sync();
