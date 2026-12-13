@@ -1,4 +1,4 @@
-// Echo · app de inglés de Paula. Todo gratis: voz del navegador + Gemini (plan gratuito) + Supabase.
+// Echo · app de inglés. Todo gratis: voz del navegador + Gemini (plan gratuito) + Supabase.
 {
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -39,6 +39,10 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const blank=()=>({v:1,days:{},srs:{},custom:{},gram:{},units:{},err:{},daily:{},placed:0,lis:{lvl:1,h:[],t:0},spk:{lvl:1,h:[],t:0},set:{level:'A2',goal:30,voice:'',rate:1,key:'',model:'',pace:'normal',t:0}});
 let st=Object.assign(blank(),lsGet(LS,{}));
 st.set=Object.assign(blank().set,st.set);
+const PAULA_ABOUT='a Spanish university student from Puerto de Sagunto (Valencia) doing LEINN, an entrepreneurship degree at Mondragon; she also does social media marketing for a real estate agency called Dillo with her friends Martina and Blanca; she goes to the gym and lives near the beach';
+if(!st.set.name&&(Object.keys(st.days).length||st.set.key||lsGet('marea.cfg.v1',null))){st.set.name='Paula';st.set.about=PAULA_ABOUT;st.set.t=Date.now();lsSet(LS,st)}
+const NAME=()=>st.set.name||'friend';
+const ABOUT=()=>st.set.about||'a Spanish speaker learning English';
 const allCards=()=>BASE.concat(Object.values(st.custom).filter(c=>!c.del));
 const cardById=id=>BASE.find(c=>c.id===id)||st.custom[id];
 let saveT=null;
@@ -379,7 +383,7 @@ function renderPair(it,head){
 let aiQs=[];
 async function renderAIQ(it,head){
   const B=$('#exBody');B.innerHTML=`${head}<p class="sub">Preparando una pregunta…</p>`;
-  if(!aiQs.length){try{const j=await gem({contents:[{role:'user',parts:[{text:`Write 6 varied open questions to practice SPEAKING English for a Spanish university student (entrepreneurship degree, does social media marketing for a real estate agency, goes to the gym, lives near the beach). Mix everyday life, opinions, business and hypotheticals. Level ${LEVEL_DESC[st.set.level]}. JSON array of strings.`}]}]});aiQs=shuffle(j).filter(x=>typeof x==='string')}catch(e){B.innerHTML=`${head}<div class="note">${esc(gemErr(e))}</div><div class="foot"><button class="btn big" id="nx">Seguir</button></div>`;$('#nx').onclick=next;return}}
+  if(!aiQs.length){try{const j=await gem({contents:[{role:'user',parts:[{text:`Write 6 varied open questions to practice SPEAKING English for ${NAME()}, ${ABOUT()}. Mix everyday life, opinions, business and hypotheticals. Level ${LEVEL_DESC[st.set.level]}. JSON array of strings.`}]}]});aiQs=shuffle(j).filter(x=>typeof x==='string')}catch(e){B.innerHTML=`${head}<div class="note">${esc(gemErr(e))}</div><div class="foot"><button class="btn big" id="nx">Seguir</button></div>`;$('#nx').onclick=next;return}}
   const q=aiQs.shift();
   B.innerHTML=`${head}<p class="sub">Responde en voz alta (2-4 frases)</p><p class="q" style="font-size:22px">${wordHTML(q)}</p>${audioRow(q)}<p class="live" id="live"></p><button class="mic" id="mic">🎙️</button><div id="kb" class="hide"><div class="row"><textarea class="txt grow" id="kbTxt" placeholder="Usa el 🎤 del teclado o escribe"></textarea></div><button class="btn" id="kbOk" style="margin-top:8px">Enviar</button></div><div id="fb"></div>`;
   bindAudio(q);say(q);
@@ -621,7 +625,7 @@ function renderHome(){
   $('#minToday').textContent=Math.floor(m);$('#minGoal').textContent='de '+g+' min';
   const s=streak();$('#streakTxt').textContent='🔥 '+s+(s===1?' día seguido':' días seguidos');
   $('#todayTxt').textContent=m>=g?'¡Meta de hoy cumplida! Lo que sigas es extra.':m>=5?'Llevas '+Math.floor(m)+' min. Te faltan '+Math.ceil(g-m)+'.':'Con 5 minutos ya mantienes la racha.';
-  $('#freezeTxt').textContent=freezeUsedThisWeek()?'🧊 Salvarracha de esta semana ya usado':'🧊 Salvarracha disponible: si un día no puedes, tu racha no se rompe (1 por semana)';
+  $('#freezeTxt').textContent=freezeUsedThisWeek()?'🧊 Salvarracha de esta semana ya usado':'🧊 Salvarracha disponible esta semana';
   const wg=g*6,wm=weekMin();$('#weekBar').style.width=Math.min(100,wm/wg*100)+'%';$('#weekTxt').textContent=`Semana: ${Math.round(wm)} de ${wg} min`;
   $('#stWords').textContent=learned();$('#stLis').textContent=st.lis.lvl;$('#stSpk').textContent=st.spk.lvl;
   const d=dueCards().length;$('#tDue').textContent=d+(d===1?' pendiente':' pendientes');
@@ -631,7 +635,7 @@ function renderHome(){
   $('#startInfo').innerHTML=u?`Siguiente: ${UICON[u.k]} <b>${esc(u.t)}</b> <span class="lvl">${u.lvl}</span>${P.u>1?' y '+(P.u-1)+' más':''}, más repaso, listening y speaking.`:'¡Camino terminado! Sesión de repaso, listening y speaking.';
   $('#missions').innerHTML=missions().map(x=>`<div class="row" style="margin:6px 0"><span style="font-size:20px">${x.v>=x.n?'✅':'⬜️'}</span><span class="grow">${esc(x.t)}</span><span class="small soft">${x.v}/${x.n}</span></div>`).join('');
   $('#placeCard').classList.toggle('hide',!!st.placed);
-  const h=new Date().getHours();$('#hello').textContent=(h<13?'Good morning':h<20?'Good afternoon':'Good evening')+', Paula 👋';
+  const h=new Date().getHours();$('#hello').textContent=(h<13?'Good morning':h<20?'Good afternoon':'Good evening')+(st.set.name?', '+st.set.name:'')+' 👋';
 }
 let learnLvl=null,openU=null;
 function renderLearn(){
@@ -671,19 +675,21 @@ function renderProg(){
   const byL=LV.map(l=>{const cs=allCards().filter(c=>c.lvl===l);return`<div class="row" style="margin:4px 0"><span class="lvl">${l}</span><div class="bar"><div style="width:${cs.length?Math.round(cs.filter(c=>(st.srs[c.id]?.b||0)>=3).length/cs.length*100):0}%"></div></div><span class="small soft">${cs.filter(c=>(st.srs[c.id]?.b||0)>=3).length}/${cs.length}</span></div>`}).join('');
   const total=Object.values(st.days).reduce((a,b)=>a+b,0);
   $('#lvlStats').innerHTML=`<h3>Vocabulario aprendido</h3>${byL}<p class="small soft" style="margin-top:10px">🎧 Listening nivel ${st.lis.lvl} (${LIS_NAMES[st.lis.lvl]}) · 🗣️ Speaking nivel ${st.spk.lvl} (${SPK_NAMES[st.spk.lvl]}) · ⏱️ ${Math.round(total)} min en total · 📍 ${PATH.filter(unitDone).length}/${PATH.length} unidades del camino</p>`;
-  $('#setLevel').value=st.set.level;$('#setPace').value=st.set.pace||'normal';$('#setGoal').value=st.set.goal;$('#setRate').value=st.set.rate;$('#rateTxt').textContent='×'+(+st.set.rate).toFixed(2);
+  $('#setName').value=st.set.name||'';$('#setAbout').value=st.set.about||'';$('#setLevel').value=st.set.level;$('#setPace').value=st.set.pace||'normal';$('#setGoal').value=st.set.goal;$('#setRate').value=st.set.rate;$('#rateTxt').textContent='×'+(+st.set.rate).toFixed(2);
   loadVoices();
   $('#setKey').value=st.set.key?'••••••••••'+st.set.key.slice(-4):'';$('#keyTxt').textContent=st.set.key?'Clave guardada ✓ (se sincroniza con tu cuenta)':'Sin clave: todo funciona menos Sam y la IA.';
   renderLogin();
 }
 const setChanged=()=>{st.set.t=Date.now();save()};
 $('#setLevel').onchange=e=>{st.set.level=e.target.value;setChanged();toast('Nivel '+st.set.level)};
+$('#setName').onchange=e=>{const v=e.target.value.trim();if(v){st.set.name=v;setChanged()}};
+$('#setAbout').onchange=e=>{st.set.about=e.target.value.trim();setChanged()};
 $('#setPace').onchange=e=>{st.set.pace=e.target.value;setChanged();toast({normal:'Ritmo normal: 1 unidad por sesión',rapido:'Ritmo rápido: 2 unidades por sesión',intensivo:'Intensivo: 3 unidades por sesión'}[st.set.pace])};
 $('#setGoal').onchange=e=>{st.set.goal=Math.max(5,Math.min(180,+e.target.value||30));setChanged()};
 $('#setRate').oninput=e=>{st.set.rate=+e.target.value;$('#rateTxt').textContent='×'+st.set.rate.toFixed(2)};
 $('#setRate').onchange=()=>{setChanged();say('This is how I sound now.')};
-$('#setVoice').onchange=e=>{st.set.voice=e.target.value;setChanged();say('Hi Paula! This is my voice.')};
-$('#testVoice').onclick=()=>say('Hi Paula! Ready to practice some English today?');
+$('#setVoice').onchange=e=>{st.set.voice=e.target.value;setChanged();say('Hi '+NAME()+'! This is my voice.')};
+$('#testVoice').onclick=()=>say('Hi '+NAME()+'! Ready to practice some English today?');
 $('#saveKey').onclick=async()=>{
   const v=$('#setKey').value.trim();if(!v||v.startsWith('•'))return toast('Pega la clave primero');
   const old=st.set.key;st.set.key=v;st.set.model='';
@@ -694,16 +700,16 @@ $('#saveKey').onclick=async()=>{
 // ---------- Sam ----------
 const MODES=[
  {id:'amigos',n:'☕ Charla',d:'Casual catch-up between close friends. Ask about her day, university, plans, gym, weekend, feelings; share stories from your own life in Austin. Be warm, curious and funny.'},
- {id:'reunion',n:'💼 Reunión',d:'Role-play a work meeting. You are a colleague at a US marketing agency meeting Paula about a social media campaign for a real estate agency (or a project she proposes). Use real business English: agenda, deadlines, budget, feedback, follow up. Stay in role and move the meeting forward.'},
- {id:'pitch',n:'🚀 Pitch',d:'Role-play: you are a friendly but sharp investor (or a job interviewer if she prefers) listening to Paula\'s startup idea or interview answers. Ask realistic follow-up questions, push back a little, keep it professional.'},
+ {id:'reunion',n:'💼 Reunión',d:'Role-play a work meeting. You are a colleague at a US marketing agency meeting her about a project related to her studies or work (or one she proposes). Use real business English: agenda, deadlines, budget, feedback, follow up. Stay in role and move the meeting forward.'},
+ {id:'pitch',n:'🚀 Pitch',d:'Role-play: you are a friendly but sharp investor (or a job interviewer if she prefers) listening to her business idea or her job interview answers. Ask realistic follow-up questions, push back a little, keep it professional.'},
  {id:'viaje',n:'✈️ Viajes',d:'Role-play a real situation in the US. Pick one (coffee shop, airport check-in, hotel reception, Airbnb host, restaurant, store, doctor, asking directions). Start by describing the scene in one short line in [brackets], then stay in role as that person.'},
  {id:'debate',n:'🧠 Debate',d:'Friendly debate on an interesting topic (social media, AI, work-life balance, cities vs towns, entrepreneurship, travel). Give your opinion, sometimes disagree, ask her to justify and expand her ideas.'},
- {id:'redes',n:'📱 Contenido',d:'You and Paula brainstorm content ideas for Instagram and TikTok (e.g. for a real estate agency or a personal brand): hooks, trends, scripts, captions. Collaborative, energetic, practical.'}
+ {id:'redes',n:'📱 Contenido',d:'You and she brainstorm content ideas for Instagram and TikTok (for a brand, a business or her personal account): hooks, trends, scripts, captions. Collaborative, energetic, practical.'}
 ];
 let mode='amigos',chats=lsGet(LSCHAT,{}),busy=false,openFail=false;
-const samSystem=()=>{const m=MODES.find(x=>x.id===mode);return`You are Sam, 24, from Austin, Texas. You work in marketing and you are a close friend of Paula, a Spanish university student from Puerto de Sagunto (Valencia) doing LEINN, an entrepreneurship degree at Mondragon; she also does social media marketing for a real estate agency called Dillo with her friends Martina and Blanca. You are NOT a teacher: you are a real friend chatting, natural and warm, American English.
+const samSystem=()=>{const m=MODES.find(x=>x.id===mode);return`You are Sam, 24, from Austin, Texas. You work in marketing and you are a close friend of ${NAME()}, ${ABOUT()}. You are NOT a teacher: you are a real friend chatting, natural and warm, American English.
 MODE: ${m.d}
-PAULA'S LEVEL: ${LEVEL_DESC[st.set.level]}. Adapt your English to it, a little above her level so she grows.
+HER LEVEL: ${LEVEL_DESC[st.set.level]}. Adapt your English to it, a little above her level so she grows.
 RULES: Reply in 1-3 sentences (max 45 words) and almost always end with a question or something that invites her to keep talking. Her messages come from speech recognition: ignore punctuation, capitals and small transcription glitches. If she writes in Spanish, gently help her say it in English.
 CORRECTIONS go only in "fix" (never in "reply"): only real grammar or vocabulary mistakes or very unnatural phrasing, max 2, short explanation in Spanish. If a word looks like a mispronunciation (a similar-sounding wrong word), add a fix with why "Puede que lo pronunciaras como…". If everything is fine, "fix" is [].
 About every 2-3 turns, naturally use a useful expression or phrasal verb in your reply and put it in "tip"; otherwise tip is null.
@@ -726,7 +732,7 @@ async function samTurn(text){
   if(text)msgs.push({r:'me',t:text});
   renderSamQuiet();
   const contents=[];for(const m of msgs.slice(-16)){const role=m.r==='me'?'user':'model';const last=contents[contents.length-1];if(last&&last.role===role)last.parts[0].text+='\n'+m.t;else contents.push({role,parts:[{text:m.t}]})}
-  if(!contents.length||contents[0].role!=='user')contents.unshift({role:'user',parts:[{text:'(Start the conversation now, in character. Say hi to Paula.)'}]});
+  if(!contents.length||contents[0].role!=='user')contents.unshift({role:'user',parts:[{text:'(Start the conversation now, in character. Say hi to '+NAME()+'.)'}]});
   try{
     const j=await gem({system:samSystem(),contents,temp:.9});
     if(text&&Array.isArray(j.fix)&&j.fix.length)msgs[msgs.length-1].fix=j.fix.slice(0,2);
@@ -752,7 +758,8 @@ $('#newChat').onclick=()=>{chats[mode]=[];openFail=false;lsSet(LSCHAT,chats);ren
 
 // ---------- sincronización (Supabase, misma cuenta que Marea) ----------
 const DEF_URL='https://kjjgrcsymlksrsqyxaoq.supabase.co',DEF_KEY='sb_publishable_StNJlRJDnyGhB2oIgAVJVg_UTdN6dhr';
-const ROW='__echo';
+const ROW0='__echo';
+const uidOf=tk=>{try{return JSON.parse(atob(tk.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return''}};
 let cfg=lsGet(LSC,{});
 let syncing=false,again=false;
 async function token(){
@@ -769,9 +776,10 @@ async function sync(){
   try{
     const tk=await token();if(!tk)return;
     const H={apikey:DEF_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'};
-    const r=await fetch(DEF_URL+'/rest/v1/tareas?select=data,updated_at&id=eq.'+ROW,{headers:H});if(!r.ok)throw new Error('pull');
-    const rows=await r.json();const remote=rows[0]?.data||null;
-    const merged=remote?merge(st,remote):st;
+    const ROW=ROW0+':'+uidOf(tk);
+    const r=await fetch(DEF_URL+'/rest/v1/tareas?select=id,data&id=in.'+encodeURIComponent(`("${ROW0}","${ROW}")`),{headers:H});if(!r.ok)throw new Error('pull');
+    const rows=await r.json();const remote=rows.find(x=>x.id===ROW)?.data||null;
+    let merged=st;for(const x of rows)if(x.data)merged=merge(merged,x.data);
     const changedLocal=canon(merged)!==canon(st);
     if(changedLocal){st=merged;lsSet(LS,st);if(view==='home')renderHome();if(view==='prog')renderProg()}
     if(!remote||canon(merged)!==canon(remote)){
@@ -785,7 +793,7 @@ async function sync(){
 function renderLogin(){
   const on=!!cfg.refresh;$('#loginBox').classList.toggle('hide',on);$('#loggedBox').classList.toggle('hide',!on);
   $('#lgWho').textContent=on?'Conectada como '+(cfg.email||''):'';
-  if(!on&&!$('#lgEmail').value){const mc=lsGet('marea.cfg.v1',{});if(mc.email)$('#lgEmail').value=mc.email}
+  if(!on&&!$('#lgEmail').value){const mc=lsGet('marea.cfg.v1',{});if(mc?.email)$('#lgEmail').value=mc.email}
 }
 $('#lgBtn').onclick=async()=>{
   const email=$('#lgEmail').value.trim(),pass=$('#lgPass').value;if(!email||!pass)return toast('Pon email y contraseña');
@@ -796,13 +804,38 @@ $('#lgBtn').onclick=async()=>{
   catch(e){toast(e.message,3500)}
   $('#lgBtn').disabled=false;
 };
+$('#lgNew').onclick=async()=>{
+  const email=$('#lgEmail').value.trim(),pass=$('#lgPass').value;if(!email||pass.length<6)return toast('Pon tu email y una contraseña de al menos 6 caracteres',3500);
+  $('#lgNew').disabled=true;
+  try{const r=await fetch(DEF_URL+'/auth/v1/signup',{method:'POST',headers:{apikey:DEF_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(/signups? not allowed|disabled/i.test(j.msg||j.error_description||'')?'Ahora mismo no se pueden crear cuentas nuevas.':(j.msg||j.error_description||'No se pudo crear la cuenta'));
+    if(j.access_token){cfg={email,access:j.access_token,refresh:j.refresh_token,exp:Date.now()+j.expires_in*1000};lsSet(LSC,cfg);$('#lgPass').value='';toast('¡Cuenta creada!');renderLogin();await sync();renderProg()}
+    else toast('Cuenta creada. Revisa tu email para confirmarla y luego pulsa Entrar.',5000)}
+  catch(e){toast(e.message,4500)}
+  $('#lgNew').disabled=false;
+};
 $('#lgOut').onclick=()=>{cfg={};lsSet(LSC,cfg);renderLogin();syncLabel('Sincronizar')};
 $('#syncBtn').onclick=()=>{if(!cfg.refresh){showView('prog');$('#lgEmail').scrollIntoView({behavior:'smooth'});return}sync()};
 addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);sync()}else{sync();if(view==='home')renderHome()}});
 addEventListener('online',sync);
 
+// ---------- bienvenida (para cada persona que la use) ----------
+function showWelcome(){
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-hello'));$('.tabs').classList.add('hide');
+  $('#hiLevel').value=st.set.level||'A2';
+}
+$('#hiGo').onclick=()=>{
+  const n=$('#hiName').value.trim();if(!n)return toast('Escribe tu nombre');
+  st.set.name=n;st.set.about=$('#hiAbout').value.trim();st.set.level=$('#hiLevel').value;st.set.t=Date.now();save();
+  $('.tabs').classList.remove('hide');showView('home');
+};
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isMobile=/iphone|ipad|android/i.test(navigator.userAgent);
+function renderInstall(){const c=$('#installCard');if(!c)return;c.classList.toggle('hide',standalone||!isMobile||!!lsGet('echo.noinstall',0));const ios=/iphone|ipad/i.test(navigator.userAgent);$('#installTxt').innerHTML=ios?'Ábrela en <b>Safari</b>, pulsa <b>Compartir</b> (el cuadrado con la flecha) y luego <b>Añadir a pantalla de inicio</b>.':'Pulsa el menú <b>⋮</b> del navegador y luego <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.'}
+$('#installX').onclick=()=>{lsSet('echo.noinstall',1);renderInstall()};
+
 // ---------- arranque ----------
-renderHome();sync();
+if(!st.set.name)showWelcome();else renderHome();renderInstall();sync();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__echo={cur:()=>curItem,PATH,st:()=>st,align,words,merge,dailySession,listenItem,speakItem};
 }

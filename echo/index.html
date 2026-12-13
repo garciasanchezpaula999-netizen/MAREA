@@ -94,7 +94,7 @@ textarea.txt{min-height:90px;resize:vertical}
 .fb b.t{display:block;font-size:18px;font-weight:800;margin-bottom:4px}
 .fb.ok b.t{color:var(--ok)}
 .fb.bad b.t{color:var(--bad)}
-.w{display:inline;border:0;background:none;padding:0;border-radius:6px;font-weight:700;font-size:inherit}
+.w{display:inline;border:0;background:none;padding:0;border-radius:6px;font-weight:inherit;font-size:inherit}
 .w.hit{color:var(--ok)}
 .w.miss{color:var(--bad);text-decoration:underline wavy;text-underline-offset:4px}
 .live{min-height:28px;color:var(--soft);text-align:center;font-style:italic;margin-bottom:6px}
@@ -136,11 +136,29 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;z-index:9;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 #v-ex .foot{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+@media (max-width:400px){.ring{width:96px;height:96px}.ring div{width:76px;height:76px}.ring b{font-size:24px}h1{font-size:28px}.q{font-size:21px}.stat b{font-size:18px}}
 .hide{display:none!important}
 </style>
 </head>
 <body>
 <main>
+  <!-- BIENVENIDA -->
+  <section class="view" id="v-hello">
+    <h1 style="font-size:40px;margin-top:20px">Echo</h1>
+    <p class="soft" style="margin:6px 0 22px">Tu app gratis para aprender inglés: vocabulario, gramática, listening, speaking, reading y un amigo americano con el que hablar.</p>
+    <div class="card col">
+      <label class="f" for="hiName" style="margin:0">¿Cómo te llamas?</label>
+      <input class="txt" id="hiName" autocomplete="given-name" placeholder="Tu nombre">
+      <label class="f" for="hiAbout" style="margin:0">Cuéntale a Sam un poco sobre ti (opcional)</label>
+      <textarea class="txt" id="hiAbout" placeholder="Ej: estudio ADE en Valencia, trabajo los fines de semana en una tienda y me encanta viajar y el pádel"></textarea>
+      <p class="small soft">Sam es tu amigo de Austin. Con esto sabrá de qué hablarte.</p>
+      <label class="f" for="hiLevel" style="margin:0">¿Qué nivel crees que tienes?</label>
+      <select class="txt" id="hiLevel"><option value="A1">A1 · Empiezo de cero</option><option value="A2">A2 · Básico</option><option value="B1">B1 · Intermedio</option><option value="B2">B2 · Intermedio alto</option><option value="C1">C1 · Avanzado</option></select>
+      <p class="small soft">Después podrás hacer la prueba de nivel para afinarlo.</p>
+      <button class="btn big" id="hiGo">Empezar</button>
+    </div>
+  </section>
+
   <!-- HOY -->
   <section class="view on" id="v-home">
     <div class="top">
@@ -162,6 +180,10 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
         <div><b id="stLis">1</b><span>nivel listening</span></div>
         <div><b id="stSpk">1</b><span>nivel speaking</span></div>
       </div>
+    </div>
+    <div class="card hide" id="installCard" style="margin-bottom:14px">
+      <div class="row"><h3 class="grow">📲 Instálala en tu móvil</h3><button class="xbtn" id="installX" aria-label="Cerrar" style="width:36px;height:36px;font-size:16px">✕</button></div>
+      <p class="small" id="installTxt" style="margin-top:6px"></p>
     </div>
     <div class="card hide" id="placeCard" style="margin-top:14px;background:var(--acc2)">
       <h3>🎯 Haz la prueba de nivel</h3>
@@ -191,7 +213,7 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
 
   <!-- CAMINO -->
   <section class="view" id="v-learn">
-    <div class="top"><div class="grow"><h1>Camino</h1><p class="soft">Sigue el orden de tus libros de English Path, de A1 a C1.</p></div></div>
+    <div class="top"><div class="grow"><h1>Camino</h1><p class="soft">De A1 a C1, unidad a unidad.</p></div></div>
     <div class="card" id="nextUnit"></div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin:16px 0 10px" id="lvlChips"></div>
     <p class="small soft" style="margin-bottom:8px">📗 vocabulario · 📘 gramática · 📖 reading. Toca una unidad para hacerla o saltarla con un examen.</p>
@@ -239,6 +261,10 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
     <div class="card" style="margin-top:12px" id="lvlStats"></div>
     <h2 style="margin:22px 0 6px">Ajustes</h2>
     <div class="card">
+      <label class="f" for="setName">Tu nombre</label>
+      <input class="txt" id="setName">
+      <label class="f" for="setAbout">Sobre ti (para Sam)</label>
+      <textarea class="txt" id="setAbout"></textarea>
       <label class="f" for="setLevel">Mi nivel (para Sam, listening y speaking)</label>
       <select class="txt" id="setLevel"><option>A1</option><option>A2</option><option>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
       <label class="f" for="setPace">Ritmo</label>
@@ -259,15 +285,15 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
     </div>
     <div class="card" style="margin-top:12px">
       <h3>Sincronizar móvil y ordenador</h3>
-      <p class="small soft" style="margin:6px 0">Entra con el mismo email y contraseña que usas en Marea.</p>
+      <p class="small soft" style="margin:6px 0">Crea tu cuenta gratis con tu email y una contraseña, o entra si ya la tienes. Así tu progreso se guarda en el móvil y en el ordenador.</p>
       <div id="loginBox" class="col">
         <input class="txt" id="lgEmail" type="email" placeholder="Email" autocomplete="username">
         <input class="txt" id="lgPass" type="password" placeholder="Contraseña" autocomplete="current-password">
-        <button class="btn" id="lgBtn">Entrar</button>
+        <div class="row"><button class="btn grow" id="lgBtn">Entrar</button><button class="btn alt grow" id="lgNew">Crear cuenta</button></div>
       </div>
       <div id="loggedBox" class="row hide"><p class="grow small" id="lgWho"></p><button class="btn alt" id="lgOut">Salir</button></div>
     </div>
-    <p class="small soft" style="margin-top:16px;text-align:center">Echo · hecha para Paula · 100% gratis</p>
+    <p class="small soft" style="margin-top:16px;text-align:center">Echo · 100% gratis</p>
   </section>
 </main>
 
