@@ -128,6 +128,14 @@ ul{list-style:none;margin:0;padding:0}
 .sheet label{display:grid;gap:4px;font-size:14px;color:var(--soft);font-weight:600}
 .sheet input,.sheet select{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);min-height:44px;width:100%}
 .durw{display:flex;gap:6px}.durw input{flex:1}.durw select{width:auto;flex:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+.chip{border:0;background:var(--bg);border-radius:20px;padding:0 14px;min-height:36px;font-weight:700;color:var(--soft)}
+.chip.on{background:var(--sea);color:var(--bg)}
+.lcount{color:var(--soft);font-size:14px;font-weight:700}
+.ladd{display:flex;gap:8px;margin-top:10px}
+.ladd input{flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px}
+.ldel{border:0;background:none;color:var(--coral);font-weight:700;font-size:14px;margin-top:10px;padding:6px 0}
+.rmx{border:0;background:none;color:var(--soft);font-size:20px;min-width:36px;min-height:36px}
 .seg{display:flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px}
 .seg button{flex:1;border:0;background:none;border-radius:9px;min-height:40px;font-weight:700;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--bg);color:var(--sea);box-shadow:0 1px 3px #0001}
@@ -141,7 +149,7 @@ ul{list-style:none;margin:0;padding:0}
 .fb button{border:0;border-radius:12px;padding:0 16px;height:44px;font-weight:700;background:var(--panel)}
 .fb .pri{background:var(--sea);color:var(--bg)}
 .fb .del{background:none;color:var(--coral);margin-right:auto}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.tabs{display:flex}.grid[data-tab=mes] .pendcard{display:none}.grid[data-tab=pend] .moncard,.grid[data-tab=pend] .daycard{display:none}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.tabs{display:flex}.grid[data-tab=mes] .pendcard,.grid[data-tab=mes] .listcard{display:none}.grid[data-tab=pend] .moncard,.grid[data-tab=pend] .daycard,.grid[data-tab=pend] .listcard{display:none}.grid[data-tab=list] .moncard,.grid[data-tab=list] .daycard,.grid[data-tab=list] .pendcard{display:none}}
 @media(max-width:520px){header{gap:10px}.tide svg{width:76px;height:76px}.tide b{font-size:18px}.brand p{font-size:14px}.card{padding:14px;border-radius:18px}.day{border-radius:10px;padding:4px 2px}.day .n{font-size:14px;width:24px;height:24px;line-height:24px}.dot{width:6px;height:6px}.row .t{width:78px;font-size:13px}}
 @media(prefers-reduced-motion:no-preference){#wave{transition:transform .8s cubic-bezier(.3,.7,.3,1)}}
 </style>
@@ -169,6 +177,7 @@ ul{list-style:none;margin:0;padding:0}
   <div class="tabs" role="tablist">
     <button role="tab" id="tabMes" aria-selected="true">Calendario</button>
     <button role="tab" id="tabPend" aria-selected="false">Pendientes</button>
+    <button role="tab" id="tabList" aria-selected="false">Listas</button>
   </div>
 
   <div class="grid" id="grid" data-tab="mes">
@@ -192,6 +201,13 @@ ul{list-style:none;margin:0;padding:0}
       <section class="card pendcard pend">
         <div class="dhead"><h3>Pendientes</h3></div>
         <div id="pendList"></div>
+      </section>
+      <section class="card listcard">
+        <div class="dhead"><h3>Listas</h3><span class="lcount" id="lCount"></span></div>
+        <div class="chips" id="lChips"></div>
+        <ul id="lItems"></ul>
+        <form class="ladd" id="lAdd"><input id="lText" placeholder="Añadir a la lista…" autocomplete="off"><button class="add" type="submit">Añadir</button></form>
+        <button class="ldel" id="lDel" type="button">Borrar esta lista</button>
       </section>
     </div>
   </div>
@@ -241,7 +257,7 @@ ul{list-style:none;margin:0;padding:0}
     <div class="fb"><button type="button" class="del" id="catAdd" style="color:var(--sea)">+ Nueva categoría</button><button type="button" id="catCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
   </form>
 </div>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>

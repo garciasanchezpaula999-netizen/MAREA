@@ -44,8 +44,8 @@ const LS='marea.tasks.v1',LSD='marea.dirty.v1',LSC='marea.cfg.v1';
 const lsGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let all=lsGet(LS,[]);let dirty=new Set(lsGet(LSD,[]));
-let FEST=new Set();
-const refresh=()=>{tasks=all.filter(t=>!t.deleted&&!String(t.id).startsWith('__'));const f=all.find(t=>t.id==='__fest'&&!t.deleted);FEST=new Set(Array.isArray(f?.dates)?f.dates:[]);const c=all.find(t=>t.id==='__cats'&&!t.deleted);CATS=Array.isArray(c?.cats)&&c.cats.length?c.cats:DEF_CATS;renderCats()};
+let FEST=new Set();let LISTS=[];let curList=null;
+const refresh=()=>{tasks=all.filter(t=>!t.deleted&&!String(t.id).startsWith('__'));const lz=all.find(t=>t.id==='__lists'&&!t.deleted);LISTS=Array.isArray(lz?.lists)?lz.lists:[];const f=all.find(t=>t.id==='__fest'&&!t.deleted);FEST=new Set(Array.isArray(f?.dates)?f.dates:[]);const c=all.find(t=>t.id==='__cats'&&!t.deleted);CATS=Array.isArray(c?.cats)&&c.cats.length?c.cats:DEF_CATS;renderCats()};
 function renderCats(){
   const sel=$('#fCat');const v=sel.value;
   sel.innerHTML=CATS.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');if(v&&hasCat(v))sel.value=v;
@@ -110,7 +110,7 @@ async function sync(){
 }
 
 // ---------- render ----------
-function render(){renderHead();renderMonth();renderDay();renderPend();renderAlerts()}
+function render(){renderHead();renderMonth();renderDay();renderPend();renderAlerts();renderLists()}
 function renderHead(){
   $('#todayTxt').textContent='Hoy es '+longDate(today);
   const td=tasks.filter(t=>t.date===today&&t.type!=='event');const done=td.filter(t=>t.done).length;const left=td.length-done;
@@ -363,8 +363,41 @@ document.addEventListener('click',e=>{
 $('#prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderMonth()};
 $('#next').onclick=()=>{view.setMonth(view.getMonth()+1);renderMonth()};
 $('#todayBtn').onclick=()=>{view=new Date();view.setDate(1);sel=today;render()};
-const setTab=t=>{$('#grid').dataset.tab=t;$('#tabMes').setAttribute('aria-selected',t==='mes');$('#tabPend').setAttribute('aria-selected',t==='pend')};
-$('#tabMes').onclick=()=>setTab('mes');$('#tabPend').onclick=()=>setTab('pend');
+const setTab=t=>{$('#grid').dataset.tab=t;$('#tabMes').setAttribute('aria-selected',t==='mes');$('#tabPend').setAttribute('aria-selected',t==='pend');$('#tabList').setAttribute('aria-selected',t==='list')};
+$('#tabMes').onclick=()=>setTab('mes');$('#tabPend').onclick=()=>setTab('pend');$('#tabList').onclick=()=>setTab('list');
+
+// ---------- listas (to-do sin fecha) ----------
+function saveLists(lists){const cur=all.find(t=>t.id==='__lists')||{id:'__lists'};put({...cur,lists,deleted:false})}
+function renderLists(){
+  if(!LISTS.length){LISTS=[];}
+  if(!LISTS.find(l=>l.id===curList))curList=LISTS[0]?.id||null;
+  const L=LISTS.find(l=>l.id===curList);
+  $('#lChips').innerHTML=LISTS.map(l=>'<button class="chip'+(l.id===curList?' on':'')+'" data-li="'+esc(l.id)+'">'+esc(l.name)+'</button>').join('')+'<button class="chip" id="lNew">+ Nueva lista</button>';
+  if(!L){$('#lItems').innerHTML='<li class="empty">Crea una lista, por ejemplo "Navidad", y apunta lo que tienes que hacer sin ponerle fecha.</li>';$('#lAdd').hidden=true;$('#lDel').hidden=true;$('#lCount').textContent='';return}
+  $('#lAdd').hidden=false;$('#lDel').hidden=false;
+  const its=L.items||[];const done=its.filter(i=>i.done).length;
+  $('#lCount').textContent=its.length?done+' de '+its.length:'';
+  const ord=[...its.filter(i=>!i.done),...its.filter(i=>i.done)];
+  $('#lItems').innerHTML=ord.map(i=>'<li class="row'+(i.done?' isdone':'')+'"><button class="chk'+(i.done?' on':'')+'" data-lt="'+esc(i.id)+'" aria-label="Marcar hecho"></button><span class="x"><b>'+esc(i.text)+'</b></span><button class="rmx" data-lr="'+esc(i.id)+'" aria-label="Quitar">×</button></li>').join('')||'<li class="empty">Lista vacía. Añade la primera cosa abajo.</li>';
+}
+const lid=()=>'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const editList=fn=>{const lists=LISTS.map(l=>({...l,items:[...(l.items||[])]}));fn(lists);saveLists(lists)};
+$('.listcard').addEventListener('click',e=>{
+  const c=e.target.closest('[data-li]');if(c){curList=c.dataset.li;renderLists();return}
+  if(e.target.id==='lNew'){openListName();return}
+  const t=e.target.closest('[data-lt]');if(t){editList(ls=>{const L=ls.find(l=>l.id===curList);const i=L.items.find(x=>x.id===t.dataset.lt);if(i)Object.assign(i,{done:!i.done})});return}
+  const r=e.target.closest('[data-lr]');if(r){editList(ls=>{const L=ls.find(l=>l.id===curList);L.items=L.items.filter(x=>x.id!==r.dataset.lr)});return}
+});
+$('#lAdd').onsubmit=e=>{e.preventDefault();const v=$('#lText').value.trim();if(!v||!curList)return;$('#lText').value='';
+  editList(ls=>{const L=ls.find(l=>l.id===curList);L.items.push({id:lid(),text:v.slice(0,200),done:false})})};
+let delArmed=false;
+$('#lDel').onclick=()=>{if(!delArmed){delArmed=true;$('#lDel').textContent='Pulsa otra vez para borrarla';setTimeout(()=>{delArmed=false;$('#lDel').textContent='Borrar esta lista'},3000);return}
+  delArmed=false;$('#lDel').textContent='Borrar esta lista';editList(ls=>{const i=ls.findIndex(l=>l.id===curList);if(i>=0)ls.splice(i,1)});curList=null};
+function openListName(){
+  $('#lChips').insertAdjacentHTML('beforeend','<form id="lNameF" class="ladd" style="width:100%;margin:0"><input id="lName" placeholder="Nombre de la lista (ej: Navidad)" maxlength="40" autocomplete="off"><button class="add" type="submit">Crear</button></form>');
+  $('#lNew').remove();$('#lName').focus();
+  $('#lNameF').onsubmit=e=>{e.preventDefault();const n=$('#lName').value.trim();if(!n){renderLists();return}const id=lid();curList=id;editList(ls=>ls.push({id,name:n,items:[]}))};
+}
 
 let editing=null;
 let ftype='task';
