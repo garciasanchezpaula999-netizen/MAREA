@@ -134,6 +134,7 @@ ul{list-style:none;margin:0;padding:0}
 .lcount{color:var(--soft);font-size:14px;font-weight:700}
 .ladd{display:flex;gap:8px;margin-top:10px}
 .ladd input{flex:1;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:44px}
+.ladd[hidden],.ldel[hidden]{display:none}
 .ldel{border:0;background:none;color:var(--coral);font-weight:700;font-size:14px;margin-top:10px;padding:6px 0}
 .rmx{border:0;background:none;color:var(--soft);font-size:20px;min-width:36px;min-height:36px}
 .seg{display:flex;background:var(--panel);border-radius:12px;padding:4px;gap:4px}
@@ -257,7 +258,7 @@ ul{list-style:none;margin:0;padding:0}
     <div class="fb"><button type="button" class="del" id="catAdd" style="color:var(--sea)">+ Nueva categoría</button><button type="button" id="catCancel">Cancelar</button><button type="submit" class="pri">Guardar</button></div>
   </form>
 </div>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{})</script>
 </body>
 </html>
